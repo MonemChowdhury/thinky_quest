@@ -11,7 +11,7 @@ A calm learning game for children aged 5–7, made by Niraxium.
   1. **Adding**: 10 levels, from sums up to 3 to sums up to 20, always with pictures
   2. **Patterns**: 10 levels, from red-green-red-green to four-colour patterns
   3. **Shapes**: tap a shape's points to count them, roll the circle, then find the shapes
-  4. **Seasons**: the five seasons of Bangladesh: summer, monsoon, autumn, winter and spring
+  4. **Seasons**: five seasons in Bangladesh (summer, monsoon, autumn, winter, spring) and four in Canada and Europe (winter, spring, summer, autumn). The game picks from the device's time zone and language, and grown-ups can change it.
   5. **Vowels**: learn A, E, I, O, U, then use them to make words
 - Pebble teaches each skill before asking, gives hints, and shows how after two tries.
 - Levels go up after 3 right answers in a row and gently down if a child struggles.
