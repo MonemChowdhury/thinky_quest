@@ -143,6 +143,20 @@ html.calm *,html.calm *::before,html.calm *::after{animation:none!important;tran
 .word{font-size:48px;letter-spacing:4px;font-weight:600}
 .word u{text-decoration:none;display:inline-block;min-width:.8em;border-bottom:5px solid var(--coral);color:var(--coral)}
 .letter{font-size:70px;font-weight:600;width:120px;height:120px;border-radius:24px;background:var(--bg);display:grid;place-items:center}
+.neck{position:relative;width:100%;max-width:360px;height:calc(var(--s)*2.3 + 20px);margin:2px auto}
+.neck .str{position:absolute;left:2%;top:calc(var(--s)*.5);width:96%;height:calc(var(--s)*1.6)}
+.neck .beads{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:flex-start}
+.bd{width:var(--s);height:var(--s);font-size:calc(var(--s)*.72);line-height:1;display:grid;place-items:center;border-radius:50%;background:#fff8ee;box-shadow:0 2px 5px var(--shadow);animation:pin .4s backwards;animation-delay:calc(var(--i)*.07s);transition:transform .2s}
+.bd.hl{transform:scale(1.3)}
+.bd.slot{background:transparent;border:3px dashed var(--coral);box-shadow:none;animation:pin .4s backwards,slotp 1.2s ease-in-out .6s infinite}
+.bd.slot.filled{border:3px solid var(--sun);background:#fff8ee;animation:pop .5s}
+@keyframes slotp{50%{transform:scale(1.15)}}
+.neck.done{animation:swing .9s ease-in-out 2;transform-origin:50% 0}
+@keyframes swing{25%{transform:rotate(5deg)}75%{transform:rotate(-5deg)}}
+.choices.beads .ch{border-radius:50%;min-width:74px;min-height:74px;padding:6px;touch-action:none;user-select:none;-webkit-user-select:none}
+.fly{position:fixed;z-index:60;transform:translate(-50%,-50%);font-size:44px;line-height:1;pointer-events:none;transition:left .35s ease,top .35s ease;filter:drop-shadow(0 4px 4px rgba(0,0,0,.25))}
+.fly.drag{transition:none;transform:translate(-50%,-60%) scale(1.15)}
+.fly.wob{animation:wob .4s}
 .seq{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center}
 .seq span{font-size:34px;width:48px;height:48px;display:grid;place-items:center;border-radius:12px;background:var(--bg)}
 .seq span.q{border:3px dashed var(--coral);color:var(--coral);font-weight:600}
@@ -513,8 +527,8 @@ pattern:{fam:'num',name:'Patterns',lv:['colours AB','pictures AB','colours AAB',
   const PL=[['AB',1],['AB',0],['AAB',1],['ABB',0],['ABC',1],['AABB',1],['ABC',0],[pick(['AAB','ABB','ABC']),0,1],['ABCD',1],[pick(['AAB','ABB','ABC','AABB','ABCD']),Math.random()<.5?1:0]][L];
   const pt=PL[0],st=shuffle(PL[1]?fresh('patc',csets):fresh('pat',sets));const unit=[...pt].map(c=>st['ABCD'.indexOf(c)]);const len=PL[2]?unit.length+R(1,unit.length):unit.length*2+R(0,unit.length-1)+1;const seq=[];for(let i=0;i<len;i++)seq.push(unit[i%unit.length]);const ans=seq.pop();
   const no=L>=8?4:3;const opts=[...new Set(unit)].concat(st.filter(x=>!unit.includes(x))).slice(0,no);
-  const q=pick(['What comes next in the pattern?','Which one comes next?','Can you finish the pattern?']);
-  return{key:'pat'+pt+st.join(''),q,say:q,vis:`<div class="seq">${seq.map(x=>`<span>${x}</span>`).join('')}<span class="q">?</span></div>`,ch:shuffle(opts).map(v=>({v,h:`<span class="em">${v}</span>`})),ans,hint:'Say the pattern out loud and listen to it repeat.',demo:`It repeats: ${unit.join(' ')}. So next comes ${ans}.`}}},
+  const q=pick(['Help finish Pebble’s necklace! Which bead goes on next?','Drag the next bead onto the necklace.','Pebble is making a necklace. What bead comes next?']);
+  return{key:'pat'+pt+st.join(''),q,say:q,necklace:true,vis:neckHTML(seq),ch:shuffle(opts).map(v=>({v,h:`<span class="em">${v}</span>`})),ans,hint:'Hmm, that bead doesn’t match. Say the beads out loud and listen for the part that repeats.',hintFx(){readBeads(unit.length)},demo:`It repeats: ${unit.join(' ')}. So next comes ${ans}.`}}},
 shapes:{fam:'num',name:'Shapes',lv:['basic shapes','more shapes','counting corners'],
  gen(L){const base=L==0?['circle','square','triangle','star','heart']:['circle','square','triangle','star','heart','rectangle','oval','diamond','hexagon'];
   if(L<2){const tgt=fresh('shp'+L,base);const others=sample(base.filter(x=>x!==tgt&&!(tgt=='square'&&x=='diamond')&&!(tgt=='diamond'&&x=='square')&&!(tgt=='circle'&&x=='oval')&&!(tgt=='oval'&&x=='circle')),L?3:2);const cols=shuffle(SCOL);
@@ -599,6 +613,26 @@ function startQuest(c){QS={...c,n:0,first:0,asked:0,lastSk:[]};show('play');$('#
 function drawScene(d){$('#scene').innerHTML=sceneSVG(QS.q,QS.n,d,QS.f)+`<div class="who"><i>${QS.f.e}</i>${esc(QS.f.n.split(' ')[0])}</div><div class="steps">${Array.from({length:6},(_,i)=>`<i class="${i<QS.n?'f':''}"></i>`).join('')}</div>`}
 function chooseSkill(){if(QS.fam==='vowel')return QS.n<3?'vowelfind':'vowel';if(FAM[QS.fam].skills.length===1)return FAM[QS.fam].skills[0];const ids=FAM[QS.fam].skills.filter(unlocked);const un=ids.filter(id=>!sk(id).seen);if(un.length&&QS.lastSk.length===0)return un[0];const last=QS.lastSk.slice(-2);let pool=ids.filter(id=>!(last.length==2&&last[0]===id&&last[1]===id));
  const w=pool.map(id=>{const h=sk(id).hist.slice(-8);const r=h.length?h.filter(x=>x==='a').length/h.length:0;return 1+(h.length<3?1.5:0)+(1-r)*1.5-(QS.lastSk.at(-1)===id?.8:0)});let t=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<pool.length;i++){t-=w[i];if(t<=0)return pool[i]}return pool[0]}
+function neckHTML(seq){const n=seq.length+1;const s=Math.max(24,Math.min(44,Math.floor(330/n)-3));const y=i=>Math.round(s*.9*(1-Math.pow(2*i/(n-1)-1,2)));
+ return `<div class="neck" style="--s:${s}px"><svg class="str" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M2 2 Q50 46 98 2" stroke="#b07a4a" stroke-width="1.4" fill="none" vector-effect="non-scaling-stroke" style="stroke-width:3px"/></svg><div class="beads">${seq.map((x,i)=>`<span class="bd" style="--i:${i};margin-top:${y(i)}px">${x}</span>`).join('')}<span class="bd slot" id="slot" style="--i:${n-1};margin-top:${y(n-1)}px"></span></div></div>`}
+function readBeads(u){const bs=[...document.querySelectorAll('.neck .bd:not(.slot)')];bs.forEach((b,i)=>setTimeout(()=>{if(!b.isConnected)return;b.classList.add('hl');tone(440+((i%u)*90),.12,'sine',.05);setTimeout(()=>b.classList.remove('hl'),330)},i*380))}
+let BD=null;
+const ctr=el=>{const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};
+function flyTo(g,el){g.classList.remove('drag');const[x,y]=ctr(el);g.style.left=x+'px';g.style.top=y+'px'}
+function beadBack(b,g){flyTo(g,b);setTimeout(()=>{g.remove();b.style.visibility=''},370)}
+function fillSlot(v){const sl=$('#slot');if(!sl)return;sl.textContent=v;sl.classList.add('filled');const nk=document.querySelector('.neck');if(nk){nk.classList.remove('done');void nk.offsetWidth;nk.classList.add('done')}}
+function beadDrop(b,g){const sl=$('#slot');if(!sl||!CUR){beadBack(b,g);return}flyTo(g,sl);sfx.tap();
+ setTimeout(()=>{if(!CUR||!CUR.necklace){g.remove();return}const v=CUR.ch[+b.dataset.i].v;
+  if(String(v)===String(CUR.ans)){g.remove();fillSlot(v);answer(v,sl);return}
+  g.classList.add('wob');answer(v,b);setTimeout(()=>beadBack(b,g),450);
+  if(CUR.busy){const C=CUR;setTimeout(()=>{if(CUR!==C)return;const i=C.ch.findIndex(c=>String(c.v)===String(C.ans));const t=document.querySelector(`.ch[data-i="${i}"]`);if(!t)return;const f=document.createElement('div');f.className='fly';f.textContent=C.ans;const[x,y]=ctr(t);f.style.left=x+'px';f.style.top=y+'px';document.body.appendChild(f);t.style.visibility='hidden';requestAnimationFrame(()=>requestAnimationFrame(()=>flyTo(f,$('#slot')||t)));setTimeout(()=>{f.remove();fillSlot(C.ans)},400)},1500)}
+ },370)}
+$('#choices').addEventListener('pointerdown',e=>{if(!CUR||!CUR.necklace||CUR.busy||BD)return;const b=e.target.closest('.ch');if(!b)return;e.preventDefault();
+ const g=document.createElement('div');g.className='fly drag';g.textContent=CUR.ch[+b.dataset.i].v;g.style.left=e.clientX+'px';g.style.top=e.clientY+'px';document.body.appendChild(g);b.style.visibility='hidden';BD={b,g,x0:e.clientX,y0:e.clientY,moved:false};sfx.tap()});
+window.addEventListener('pointermove',e=>{if(!BD)return;if(Math.hypot(e.clientX-BD.x0,e.clientY-BD.y0)>10)BD.moved=true;BD.g.style.left=e.clientX+'px';BD.g.style.top=e.clientY+'px'},{passive:true});
+window.addEventListener('pointerup',e=>{if(!BD)return;const{b,g,moved}=BD;BD=null;const sl=$('#slot');let near=!moved;if(sl&&moved){const[x,y]=ctr(sl);near=Math.abs(e.clientX-x)<70&&Math.abs(e.clientY-y)<70}
+ if(near&&CUR&&!CUR.busy)beadDrop(b,g);else{if(moved)say('Put the bead on the empty spot.');beadBack(b,g)}});
+window.addEventListener('pointercancel',()=>{if(!BD)return;const{b,g}=BD;BD=null;beadBack(b,g)});
 function nextQ(skip){if(!$('#play').classList.contains('on')||LES)return;const id=QS.force||chooseSkill();QS.force=null;
  if(!skip&&QS.fam==='shapes'&&!QS.played){QS.played=1;const first=!sk('shapes').seen;sk('shapes').seen=1;save();QS.force=id;runLesson(first?'shapes':'shapesQuick');return}
  if(!skip&&!sk(id).seen&&LESSON[id]){sk(id).seen=1;save();QS.force=id;runLesson(id);return}
@@ -607,14 +641,15 @@ function nextQ(skip){if(!$('#play').classList.contains('on')||LES)return;const i
  $('#lvChip').textContent=SK[id].lv.length>3?`Level ${L+1}`:'';S.recent.push(g.key);CUR={...g,id,L,tries:0,t0:Date.now(),tStart:Date.now(),busy:false,fast:false};QS.asked++;
  $('#prompt').textContent=g.q;$('#playPeb').innerHTML=pebble('think');$('#note').textContent='';
  const vis=$('#vis');vis.style.display=g.noVis?'none':'flex';vis.innerHTML=g.vis||'';
- $('#choices').className='choices'+(g.ch.length>=5||(g.ch.length>=4&&id==='season')?' five':'');$('#choices').innerHTML=g.ch.map((c,i)=>`<button class="ch${c.wide?' wide':''}" data-i="${i}" aria-label="${esc(c.say||c.v)}">${c.h}</button>`).join('');
+ document.querySelectorAll('.fly').forEach(x=>x.remove());BD=null;
+ $('#choices').className='choices'+(g.necklace?' beads':'')+(g.ch.length>=5||(g.ch.length>=4&&id==='season')?' five':'');$('#choices').innerHTML=g.ch.map((c,i)=>`<button class="ch${c.wide?' wide':''}" data-i="${i}" aria-label="${esc(c.say||c.v)}">${c.h}</button>`).join('');
  if(g.after)g.after();say(g.say);countN=0}
 let countN=0;
 function scatter(k,e){const f=$('#field');const W=f.clientWidth||300,H=f.clientHeight||190;const cols=Math.max(3,Math.round(Math.sqrt(k*W/H)+.5)),rows=Math.ceil(k/cols)+(k>6?1:0);const cells=shuffle(Array.from({length:cols*rows},(_,i)=>i)).slice(0,k);
  f.innerHTML=cells.map(c=>{const cx=(c%cols+.5)/cols,cy=(Math.floor(c/cols)+.5)/rows;const x=Math.min(92,Math.max(8,cx*100+R(-6,6)*(1/cols*3))),y=Math.min(86,Math.max(14,cy*100+R(-8,8)/rows*2));return `<span class="obj" data-tap="1" style="left:${x}%;top:${y}%;rotate:${R(-14,14)}deg">${e}</span>`}).join('')}
 $('#vis').addEventListener('click',e=>{if(!CUR)return;const o=e.target.closest('[data-tap]');if(o&&CUR.tapCount&&!o.classList.contains('gone')){if(o.classList.contains('c'))return;countN++;o.classList.add('c');o.dataset.n=countN;sfx.tap();say(String(countN));return}
  const g=e.target.closest('.gpick');if(g)answer(g.dataset.g,g)});
-$('#choices').addEventListener('click',e=>{const b=e.target.closest('.ch');if(!b||!CUR)return;const c=CUR.ch[+b.dataset.i];if(c.say&&CUR.id!=='vowel')say(c.say);answer(c.v,b)});
+$('#choices').addEventListener('click',e=>{const b=e.target.closest('.ch');if(!b||!CUR||CUR.necklace)return;const c=CUR.ch[+b.dataset.i];if(c.say&&CUR.id!=='vowel')say(c.say);answer(c.v,b)});
 $('#sayBtn').onclick=()=>{if(CUR)say(CUR.say)};
 function answer(v,el){if(CUR.busy)return;const dt=Date.now()-CUR.t0;const ok=String(v)===String(CUR.ans);
  if(ok){CUR.busy=true;el.classList.add('yes');$('#playPeb').innerHTML=pebble('cheer');$('#playPeb').classList.remove('hop');void $('#playPeb').offsetWidth;$('#playPeb').classList.add('hop');burst(el);sfx.yes();const first=CUR.tries===0;const msg=first?pick(PRAISE):pick(PRAISE_H);
@@ -763,8 +798,8 @@ const LESSON={
   n=>{hl('#vis .gpick',1);talk(`This side has ${r}.`,n)},
   n=>{hl('#vis .gpick',0);talk(`${l} is more than ${r}. So this side has more, and the other side has fewer.`,n)}]},
  pattern(){return[
-  n=>{V('<div class="seq"><span>🔴</span><span>🔵</span><span>🔴</span><span>🔵</span><span>🔴</span><span class="q">?</span></div>');talk('A pattern repeats again and again. Red, blue, red, blue, red…',n)},
-  n=>{const q=document.querySelector('#vis .q');if(q){q.textContent='🔵';q.classList.remove('q');q.classList.add('hl')}talk('So next comes blue!',n)}]},
+  n=>{V(neckHTML(['🔴','🔵','🔴','🔵','🔴']));talk('Pebble is making a necklace. The beads repeat: red, blue, red, blue, red…',()=>{readBeads(2);setTimeout(n,1800)})},
+  n=>{fillSlot('🔵');sfx.yes();talk('So the next bead is blue! Now you drag the beads.',n)}]},
  shapes(){return [...['circle','triangle','square','star'].map((k,i)=>n=>shapePlay(k,SCOL[i],n)),n=>{V(`<div class="lrow">${['circle','triangle','square','star'].map((k,i)=>`<div>${shapeSVG(k,SCOL[i]).replace('<svg','<svg style="width:56px;height:45px"')}<small>${k}</small></div>`).join('')}</div>`);talk('Now you know the shapes. Let’s find them!',n)}]},
  shapesQuick(){const L=sk('shapes').lv;const base=L==0?['circle','square','triangle','star','heart']:['circle','square','triangle','star','heart','rectangle','oval','diamond','hexagon'];const two=sample(base,2);return two.map((k,i)=>n=>shapePlay(k,pick(SCOL),n))},
  vowelfind(){const vs=['a','e','i','o','u'];return[
