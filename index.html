@@ -161,7 +161,10 @@ html.calm *,html.calm *::before,html.calm *::after{animation:none!important;tran
 .fly.wob{animation:wob .4s}
 .fly svg{width:70px;height:56px;display:block}
 .choices.drop .ch{touch-action:none;user-select:none;-webkit-user-select:none}
-.build{width:100%;max-width:300px;margin:0 auto}
+.build{width:100%;max-width:min(300px,calc(22vh*200/130));margin:0 auto}
+#play .scene{width:min(100%,calc(22vh*18/8.4));margin:0 auto}
+#play .vis{min-height:0}
+@media (max-width:390px){.choices.drop .ch{min-width:62px;min-height:62px;padding:6px}.choices.drop .ch svg{width:50px;height:40px}.choices.drop{gap:8px}}
 .choices.drop .ch{min-width:72px;padding:8px}
 .choices.drop .ch svg{width:60px;height:48px}
 .choices.beads .ch svg{width:auto;height:auto}
@@ -560,7 +563,7 @@ pattern:{fam:'num',name:'Patterns',lv:['colours AB','pictures AB','colours AAB',
   const PL=[['AB',1],['AB',0],['AAB',1],['ABB',0],['ABC',1],['AABB',1],['ABC',0],[pick(['AAB','ABB','ABC']),0,1],['ABCD',1],[pick(['AAB','ABB','ABC','AABB','ABCD']),Math.random()<.5?1:0]][L];
   const pt=PL[0],st=shuffle(PL[1]?fresh('patc',csets):fresh('pat',sets));const unit=[...pt].map(c=>st['ABCD'.indexOf(c)]);const len=PL[2]?unit.length+R(1,unit.length):unit.length*2+R(0,unit.length-1)+1;const seq=[];for(let i=0;i<len;i++)seq.push(unit[i%unit.length]);const ans=seq.pop();
   const no=L>=8?4:3;const opts=[...new Set(unit)].concat(st.filter(x=>!unit.includes(x))).slice(0,no);
-  const q=pick(['Help finish Pebble’s necklace! Which bead goes on next?','Drag the next bead onto the necklace.','Pebble is making a necklace. What bead comes next?']);
+  const q=pick(['Which bead comes next?','Drag the next bead on!','Finish Pebble’s necklace!']);
   return{key:'pat'+pt+st.join(''),q,say:q,necklace:true,drop:true,vis:neckHTML(seq),ch:shuffle(opts).map(v=>({v,h:`<span class="em">${v}</span>`})),ans,hint:'Hmm, that bead doesn’t match. Say the beads out loud and listen for the part that repeats.',hintFx(){readBeads(unit.length)},demo:`It repeats: ${unit.join(' ')}. So next comes ${ans}.`}}},
 shapes:{fam:'num',name:'Shapes',lv:['basic shapes','more shapes','counting corners'],
  gen(L){const base=L==0?['circle','square','triangle','star','heart']:L==1?['circle','square','triangle','star','heart','rectangle','oval','diamond','hexagon']:['triangle','square','rectangle','hexagon'];
@@ -571,9 +574,9 @@ shapes:{fam:'num',name:'Shapes',lv:['basic shapes','more shapes','counting corne
   const others=sample(pool,L?3:2);const cols=shuffle(SCOL);
   const ch=shuffle([tgt,...others]).map((v,i)=>({v,h:shapeSVG(v,cols[i],L==1?R(-20,20):0)}));
   const B=BUILDS[b];const fill=buildFill(b,ti);
-  if(L<2){const q=L==0?pick([`Pebble is making ${B.what}. Drag the ${tgt} into the empty spot!`,`Help finish ${B.what}! The ${tgt} goes in the gap.`]):pick([`Pebble is making ${B.what}. Which shape fits the empty spot?`,`Something is missing! Drag the shape that fits.`]);
-   return{key:'bld'+pickd+others.join(''),q,say:q,drop:true,vis:buildHTML(b,ti,false),fill,yay:B.yay,ch,ans:tgt,hint:`That piece doesn’t fit. Look at the empty spot: it needs a shape that is ${SHAPES[tgt].d}.`,hintFx(){const sl=$('#slot');if(sl){sl.style.animationDuration='.4s';setTimeout(()=>{if(sl.isConnected)sl.style.animationDuration=''},1600)}},demo:`The ${tgt} fits. It is ${SHAPES[tgt].d}.`}}
-  const c=SHAPES[tgt].c;const q=`Pebble needs a piece with ${c} points for the ${P.n}. Which one is it?`;
+  if(L<2){const q=L==0?pick([`Drag the ${tgt} into the gap!`,`Where does the ${tgt} go? Drag it in!`]):pick(['Which shape fits the gap?','Drag the shape that fits!']);
+   return{key:'bld'+pickd+others.join(''),q,say:q,drop:true,vis:buildHTML(b,ti,false),fill,yay:B.yay,ch,ans:tgt,hint:`That piece doesn’t fit. Look at the empty spot: it needs a shape that ${SHAPES[tgt].h}.`,hintFx(){const sl=$('#slot');if(sl){sl.style.animationDuration='.4s';setTimeout(()=>{if(sl.isConnected)sl.style.animationDuration=''},1600)}},demo:`The ${tgt} fits. It is ${SHAPES[tgt].d}.`}}
+  const c=SHAPES[tgt].c;const q=`The ${P.n} needs ${c} points. Drag it in!`;
   return{key:'crn'+pickd+others.join(''),q,say:q,drop:true,vis:buildHTML(b,ti,true),fill,yay:B.yay,ch,ans:tgt,hint:'Touch each point — the pointy corners — and count them.',demo:`The ${tgt} has ${c} points, so it fits the ${P.n}.`}}},
 vowelfind:{fam:'vowel',name:'Vowel letters',lv:['with pictures','with pictures','letters only'],
  gen(L){const v=fresh('vf',['a','e','i','o','u']);const pic=Math.random()<.5;const q=pic?`${cap(VA[v][0])} starts with which vowel?`:pick([`Find the letter ${v.toUpperCase()}.`,`Which one is ${v.toUpperCase()}?`,`Tap the vowel ${v.toUpperCase()}.`]);
@@ -840,8 +843,8 @@ const LESSON={
  pattern(){return[
   n=>{V(neckHTML(['🔴','🔵','🔴','🔵','🔴']));talk('Pebble is making a necklace. The beads repeat: red, blue, red, blue, red…',()=>{readBeads(2);setTimeout(n,1800)})},
   n=>{fillSlot('🔵');sfx.yes();talk('So the next bead is blue! Now you drag the beads.',n)}]},
- shapes(){return [...['circle','triangle','square','star'].map((k,i)=>n=>shapePlay(k,SCOL[i],n)),n=>{V(`<div class="lrow">${['circle','triangle','square','star'].map((k,i)=>`<div>${shapeSVG(k,SCOL[i]).replace('<svg','<svg style="width:56px;height:45px"')}<small>${k}</small></div>`).join('')}</div>`);talk('Now you know the shapes. Let’s find them!',n)}]},
- shapesQuick(){const L=sk('shapes').lv;const base=L==0?['circle','square','triangle','star','heart']:['circle','square','triangle','star','heart','rectangle','oval','diamond','hexagon'];const two=sample(base,2);return two.map((k,i)=>n=>shapePlay(k,pick(SCOL),n))},
+ shapes(){return shapeTour()},
+ shapesQuick(){return shapeTour()},
  vowelfind(){const vs=['a','e','i','o','u'];return[
   n=>{V(`<div class="lrow">${vs.map(v=>`<div>${v}<span style="display:block;font-size:30px">${VA[v][1]}</span><small>${VA[v][0]}</small></div>`).join('')}</div>`);talk('These five letters are called vowels: A, E, I, O, U.',n)},
   ...vs.map((v,i)=>n=>{hl('#vis .lrow>div',i);talk(`This is ${v.toUpperCase()}. It sounds like the start of ${VA[v][0]}.`,n)})]},
@@ -867,6 +870,15 @@ const LESSON={
   ...DAYS.map((d,i)=>n=>{hl('#vis .lrow>div',i);talk(d,n,800)}),n=>{hl('#vis .lrow>div',0);talk('After Sunday, the week starts again with Monday.',n)}]}
 };
 const SPTS={triangle:[[35,5],[60,50],[10,50]],square:[[13,6],[57,6],[57,50],[13,50]],rectangle:[[4,14],[66,14],[66,44],[4,44]],diamond:[[35,3],[60,28],[35,53],[10,28]],hexagon:[[20,6],[50,6],[64,28],[50,50],[20,50],[6,28]],star:[[35,4],[58,21],[49,48],[21,48],[12,21]]};
+function shapeTour(){const L=sk('shapes').lv;const ks=L==0?['circle','square','triangle','star','heart']:['circle','square','triangle','star','heart','rectangle','oval','diamond','hexagon'];
+ return [...ks.map((k,i)=>n=>shapeShow(k,SCOL[i%SCOL.length],n)),n=>{V(`<div class="lrow" style="flex-wrap:wrap;justify-content:center">${ks.map((k,i)=>`<div>${shapeSVG(k,SCOL[i%SCOL.length]).replace('<svg','<svg style="width:50px;height:40px"')}<small>${k}</small></div>`).join('')}</div>`);$('#prompt').textContent='Now you know all the shapes. Let’s build!';talk('Now you know all the shapes. Let’s build!',n)}]}
+function shapeShow(k,col,n){const pts=SPTS[k];
+ V(`<div style="text-align:center;width:100%"><svg id="sp" viewBox="-8 -8 86 72" style="width:min(50vw,190px,24vh);height:auto;overflow:visible;cursor:pointer">${SHAPES[k].s(col)}${pts?pts.map((p,i)=>`<g class="spt" data-i="${i}"><circle class="ring" cx="${p[0]}" cy="${p[1]}" r="5" fill="#fff" stroke="#21343b" stroke-width="1.5"/><text x="${p[0]}" y="${p[1]+.3}" font-size="6" text-anchor="middle" dominant-baseline="central" font-family="Fredoka,sans-serif" font-weight="600" fill="#21343b"></text></g>`).join(''):''}</svg><div class="word" style="font-size:30px;letter-spacing:1px">${k}</div></div>`);
+ let done=false;const next=()=>{if(done||!LES)return;done=true;setTimeout(n,250)};const sv=$('#sp');if(sv){sv.classList.add('popin');sv.addEventListener('click',next)}
+ const line=pts?`This is a ${k}. It has ${SHAPES[k].d}.`:`This is a ${k}. It ${SHAPES[k].h.replace(/^is /,'is ').replace(/^(looks|has)/,'$1')}.`;
+ $('#prompt').textContent=line;talk(line,()=>setTimeout(next,350));
+ if(pts){let c=0;const gs=[...document.querySelectorAll('#sp .spt')];const step=()=>{if(!LES||done)return;const g=gs[c];if(!g)return;g.classList.add('on');c++;g.querySelector('text').textContent=c;sfx.tap();burst(g,4,['✨']);if(c<pts.length)setTimeout(step,380)};setTimeout(step,700)}
+ else setTimeout(()=>{const s2=$('#sp');if(s2&&!done){s2.classList.add(k==='circle'?'roll':'beat');sfx.step()}},700)}
 function shapePlay(k,col,n){const pts=SPTS[k];
  V(`<div style="text-align:center;width:100%"><svg id="sp" viewBox="-8 -8 86 72" style="width:min(64vw,240px);height:auto;overflow:visible">${SHAPES[k].s(col)}${pts?pts.map((p,i)=>`<g class="spt" data-i="${i}"><circle cx="${p[0]}" cy="${p[1]}" r="9" fill="transparent"/><circle class="ring" cx="${p[0]}" cy="${p[1]}" r="5" fill="#fff" stroke="#21343b" stroke-width="1.5"/><text x="${p[0]}" y="${p[1]+.3}" font-size="6" text-anchor="middle" dominant-baseline="central" font-family="Fredoka,sans-serif" font-weight="600" fill="#21343b"></text></g>`).join(''):''}</svg><div class="word" style="font-size:30px;letter-spacing:1px">${k}</div></div>`);
  if(!pts){let done=false;const go=()=>{if(done||!LES)return;done=true;const sv=$('#sp');if(sv)sv.classList.add(k==='heart'?'beat':'roll');sfx.step();burst(sv,8);talk(k==='heart'?'Thump, thump! A heart shape.':`Wheee! A ${k} can roll, because it has no points.`,()=>setTimeout(n,300))};
