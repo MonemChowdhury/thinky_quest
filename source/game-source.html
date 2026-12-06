@@ -173,6 +173,20 @@ html.calm *,html.calm *::before,html.calm *::after{animation:none!important;tran
 @keyframes holep{50%{opacity:.35}}
 .popin{transform-box:fill-box;transform-origin:center;animation:pop .5s}
 .fly small{display:none}
+.fly .emo,.em .emo{width:1em;height:1em}
+.emo{width:1em;height:1em;display:inline-block;vertical-align:-.12em}
+.prow{display:flex;align-items:center;justify-content:center;gap:10px}
+.hear{border:0;border-radius:50%;width:44px;height:44px;background:var(--bg);font-size:22px;box-shadow:0 3px 0 var(--line);cursor:pointer}
+.hear.lg{width:86px;height:86px;font-size:42px;animation:slotp 1.6s ease-in-out infinite}
+.hear.ping{animation:pop .4s}
+.kl{display:flex;align-items:center;justify-content:center;gap:18px}
+.kletter{font-size:96px;font-weight:600;line-height:1}
+.vstrip{display:flex;gap:10px;justify-content:center;align-items:baseline;font-size:26px;margin-top:6px}.vstrip small{font-size:14px;color:var(--muted,#7a8a90);margin-left:4px}
+.jlab.flash{animation:jflash .5s 3}@keyframes jflash{50%{opacity:.2}}
+.ch.hl{transform:scale(1.12);box-shadow:0 0 0 4px var(--sun)}
+.choices.stones .ch small{font-size:20px;line-height:1;display:block}
+@media (max-height:700px){.mkw .big,.aan .big{font-size:62px}.mkw .word,.phrase{font-size:40px}.hear.lg{width:62px;height:62px;font-size:30px}.choices.stones .ch{min-height:58px;min-width:56px;padding:4px 6px}.choices.stones .st{font-size:30px}.choices.stones .ch small{font-size:16px}.kletter{font-size:76px}}
+.choices.pcards .ch{min-width:86px;padding:6px 8px}.choices.pcards .ch small{display:block;font-size:15px}
 .aan,.mkw{text-align:center;width:100%}
 .pic{display:inline-block;transition:opacity .3s,filter .3s}
 .pic.ghost{opacity:.28;filter:grayscale(1)}
@@ -445,7 +459,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){try{ac&&a
 function mkU(t){const u=new SpeechSynthesisUtterance(t);if(voice)u.voice=voice;u.lang=voice?voice.lang:(/^en/i.test(navigator.language||'')?navigator.language:'en-US');u.volume=1;u.rate=.9;u.pitch=1.08;return u}
 /* Chrome on Android drops speech that starts right after cancel(), so wait a moment */
 function say(t,cut=true){if(!S.set.voice||!t||!HAS_TTS)return;try{const go=()=>{try{speechSynthesis.resume();speechSynthesis.speak(mkU(t))}catch(e){}};if(cut&&(speechSynthesis.speaking||speechSynthesis.pending)){speechSynthesis.cancel();setTimeout(go,150)}else go()}catch(e){}}
-function talk(t,cb,min=1100){let done=false,tm=null;const fin=()=>{if(done)return;done=true;clearTimeout(tm);setTimeout(()=>cb&&cb(),350)};tm=setTimeout(fin,Math.max(min,t.length*80+700));if(S.set.voice&&HAS_TTS){try{const u=mkU(t);u.onend=fin;speechSynthesis.resume();speechSynthesis.speak(u)}catch(e){}}}
+function talk(t,cb,min=1100){const pr=$('#prompt');if(pr&&$('#play').classList.contains('on'))pr.textContent=t;let done=false,tm=null;const fin=()=>{if(done)return;done=true;clearTimeout(tm);setTimeout(()=>cb&&cb(),350)};tm=setTimeout(fin,Math.max(min,t.length*80+700));if(S.set.voice&&HAS_TTS){try{const u=mkU(t);u.onend=fin;speechSynthesis.resume();speechSynthesis.speak(u)}catch(e){}}}
 
 /* ---------- art: Pebble ---------- */
 function pebble(mood='happy'){const m={happy:'<path d="M42 62q8 7 16 0" stroke="#2b3a3f" stroke-width="3.5" fill="none" stroke-linecap="round"/>',think:'<path d="M43 64h14" stroke="#2b3a3f" stroke-width="3.5" stroke-linecap="round"/>',cheer:'<path d="M40 60q10 12 20 0z" fill="#2b3a3f"/><path d="M45 64q5 3 10 0" fill="#ef7b5b"/>'}[mood];
@@ -633,6 +647,28 @@ shapes:{fam:'num',name:'Shapes',lv:['basic shapes','more shapes','counting corne
 vowelfind:{fam:'vowel',name:'Vowel letters',lv:['with pictures','with pictures','letters only'],
  gen(L){const v=fresh('vf',['a','e','i','o','u']);const pic=Math.random()<.5;const q=pic?`${cap(VA[v][0])} starts with which vowel?`:pick([`Find the letter ${v.toUpperCase()}.`,`Which one is ${v.toUpperCase()}?`,`Tap the vowel ${v.toUpperCase()}.`]);
   return{key:'vf'+v+pic,q,say:q,vis:pic?`<div style="text-align:center"><div class="big">${VA[v][1]}</div><div class="word" style="font-size:30px;letter-spacing:1px">${VA[v][0]}</div></div>`:`<div class="letter">${v.toUpperCase()}</div>`,ch:['a','e','i','o','u'].map(x=>({v:x,h:L<2?`${x}<small style="font-size:20px">${VA[x][1]}</small>`:x,say:x})),ans:v,hint:`${v.toUpperCase()} sounds like the start of ${VA[v][0]}.`,demo:`This is ${v.toUpperCase()}, like ${VA[v][0]}.`}}},
+vowels:{fam:'vowel',name:'Vowels',lv:['meet a','a and e','meet i and o','meet u — all 5','vowel jar: letters','vowel jar: words','a or an (with help)','a or an','make words: 2 stones','make words: 3 stones','make words: 5 stones','make words: listen'],
+ teach:L=>({0:'A',1:'E',2:'IO',3:'U',4:'jar',6:'aan',8:'make',10:'listen'})[L],
+ gen(L){const stone=(x,help)=>({v:x,h:`<span class="st">${x}</span>${help&&VA[x]?`<small>${VA[x][1]}</small>`:''}`,say:x});
+  if(L<=3){let v;if(L==0)v='a';else if(L==1)v=pick(['a','e','e']);else if(L==2)v=Math.random()<.7?pick(['i','o']):pick(['a','e']);else v=Math.random()<.4?'u':pick(['a','e','i','o']);
+   const[w,e]=fresh('vs'+v,STARTW[v]);const known=['a','e','i','o','u'].slice(0,[1,2,4,5][L]);
+   const opts=L==0?shuffle(['a',pick(CONS)]):L==1?['a','e']:shuffle([v,...sample(known.filter(x=>x!==v),2)]);
+   const q=L==0?'It starts with a. Drag a in!':'What sound does it start with?';
+   return{key:'vs'+w+L,q,say:q,word2:w,drop:true,cls:'stones',vis:startHTML(w,e),fill:startFill(e),yay:`${v}, for ${w}!`,ch:opts.map(x=>stone(x,true)),ans:v,
+    hint:`Say ${w} slowly. Listen to the very first sound.`,hintFx(){hlSay(opts.filter(x=>VA[x]))},demo:w===VA[v][0]?`${cap(w)} starts with ${v}.`:`${cap(w)} starts with ${v}, like ${VA[v][0]}.`}}
+  if(L<=5){if(L==4){const v=pick(['a','e','i','o','u']);const opts=shuffle([v,...sample(CONS,2)]);const q='Drag the vowel into the jar!';
+    return{key:'jl'+v+opts.join(''),q,say:q,drop:true,cls:'stones',vis:jarHTML(''),fill:x=>jarFill(x),yay:`Yes, ${v} is a vowel!`,ch:opts.map(x=>stone(x,false)),ans:v,hint:'Look at the jar. Only a, e, i, o and u go in.',hintFx(){const l=document.querySelector('#build .jlab');if(l){l.classList.remove('flash');void l.getBoundingClientRect();l.classList.add('flash')}},demo:`${v} is a vowel, so it goes in the jar.`}}
+   const v=pick(['a','e','i','o','u']);const[w,e]=fresh('vs'+v,STARTW[v]);const others=sample(AAN.filter(x=>!isV(x[0][0])),2);const cards=shuffle([[w,e],...others]);const q='Which one starts with a vowel?';
+   return{key:'jw'+w+others.map(x=>x[0]).join(''),q,say:q,drop:true,cls:'pcards',vis:jarHTML(''),fill:()=>jarFill(e),yay:`${cap(w)} starts with ${v}!`,ch:cards.map(([x,y])=>({v:x,h:`<span class="em">${y}</span><small>${x}</small>`,say:x})),ans:w,
+    hint:'Say each picture. Which one starts with a, e, i, o or u?',hintFx(){cards.forEach(([x],i)=>setTimeout(()=>{const b=document.querySelectorAll('.ch')[i];if(b){b.classList.add('hl');setTimeout(()=>b.classList.remove('hl'),1100)}say(x,false)},i*1300))},demo:`${cap(w)} starts with ${v}. ${v} is a vowel.`}}
+  if(L<=7){const[w,e]=fresh('aan',AAN);const ans=isV(w[0])?'an':'a';const F=w[0];const q='A or an? Drag it in!';
+   return{key:'aan'+w+L,q,say:q,word2:w,drop:true,cls:'cards',vis:`<div style="width:100%">${aanHTML(w,e,L==6?0:1,ans)}${L==6?vstrip():''}</div>`,fill:aanFill(w),yay:`${cap(ans)} ${w}!`,ch:['a','an'].map(v=>({v,h:`<b class="acard">${v}</b>`,say:v})),ans,
+    hint:`${cap(w)} starts with ${F}. Is ${F} a vowel? Vowels get an.`,hintFx(){const f=document.querySelector('.phrase .f1');if(f){f.classList.remove('flash');void f.getBoundingClientRect();f.classList.add('flash')}},
+    demo:isV(F)?`${cap(w)} starts with ${F}. That is a vowel, so we say an ${w}.`:`${cap(w)} starts with ${F}. That is not a vowel, so we say a ${w}.`}}
+  const w=fresh('cvc',CVCL);const n=[2,3,5,5][L-8];const vs=n==5?['a','e','i','o','u']:shuffle([w.v,...sample('aeiou'.replace(w.v,'').split(''),n-1)]);const help=L<10;const hide=L==11;
+  const q=hide?'Listen! Which stone goes in the middle?':'Which stone goes in the middle?';
+  return{key:'cvc'+w.w+L,q,say:q,word2:w.w,drop:true,cls:'stones',vis:mkwHTML2(w,hide),fill:mkwFill2(w),yay:`${cap(w.w)}! ${WSND[w.w]||''}`.trim(),ch:vs.map(v=>stone(v,help)),ans:w.v,
+   hint:`Say ${w.w} slowly. Listen to the middle sound.`,hintFx(){hlSay(vs)},demo:`${w.w}: the middle sound is ${w.v}, like ${VA[w.v][0]}.`,word:w.w}}},
 aan:{fam:'vowel',name:'A or an',lv:['first letter shown','plain words','listen only'],
  gen(L){const[w,e]=fresh('aan',AAN);const ans=isV(w[0])?'an':'a';const F=w[0].toUpperCase();
   const q=L==2?'Listen! A or an? Drag it in!':'A or an? Drag it in!';const sy=`Is it a ${w}, or an ${w}? Drag the right word in.`;
@@ -669,9 +705,13 @@ days:{fam:'world',name:'Days of the week',lv:['day after','day after','day befor
   const opts=shuffle([ans,...sample(DAYS.filter(d=>d!==ans&&d!==DAYS[i]),2)]);
   return{key:'dy'+i+before,q,say:q+' Is it '+opts.join(', or ')+'?',vis:`<div class="word" style="font-size:34px;letter-spacing:1px">${DAYS[i]}</div>`,ch:opts.map(v=>({v,h:v,say:v,wide:true})),ans,hint:'Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday.',demo:before?`${ans} comes before ${DAYS[i]}.`:`After ${DAYS[i]} comes ${ans}.`}}}
 };
-const VA={a:['apple','🍎'],e:['egg','🥚'],i:['insect','🐞'],o:['octopus','🐙'],u:['umbrella','☂️']};
+const IGLOO='<svg class="emo" viewBox="0 0 64 64" aria-hidden="true"><path d="M6 50a26 26 0 0 1 52 0z" fill="#eef6fb" stroke="#8fb8d0" stroke-width="2.5"/><path d="M9 41h46M15 31h34M24 22h16M20 50v-9M44 50v-9M32 41v-10M26 31v-9M38 31v-9" stroke="#8fb8d0" stroke-width="2"/><path d="M23 50a9 9 0 0 1 18 0z" fill="#3a5a70"/><rect x="2" y="50" width="60" height="7" rx="3.5" fill="#dfeaf0"/></svg>';
+const VA={a:['apple','🍎'],e:['egg','🥚'],i:['igloo',IGLOO],o:['octopus','🐙'],u:['umbrella','☂️']};
+const VCOL={a:'#e85d5d',e:'#f39a4a',i:'#3f9a55',o:'#4a8fd6',u:'#9b6be0'};
+const STARTW={a:[['apple','🍎'],['ant','🐜'],['axe','🪓']],e:[['egg','🥚'],['elephant','🐘']],i:[['igloo',IGLOO]],o:[['octopus','🐙'],['otter','🦦'],['ox','🐂']],u:[['umbrella','☂️']]};
+const CONS=['s','m','t','p','b','d','n','g'];
 /* ---------- VOWELS: a / an cards, and vowel stones that bring words to life ---------- */
-const AAN=[['apple','🍎'],['ant','🐜'],['egg','🥚'],['elephant','🐘'],['owl','🦉'],['orange','🍊'],['octopus','🐙'],['umbrella','☂️'],['ice cream','🍦'],['insect','🐞'],
+const AAN=[['apple','🍎'],['ant','🐜'],['egg','🥚'],['elephant','🐘'],['owl','🦉'],['orange','🍊'],['octopus','🐙'],['umbrella','☂️'],['ice cream','🍦'],['igloo',IGLOO],['ox','🐂'],
  ['ball','⚽'],['bee','🐝'],['cat','🐱'],['dog','🐶'],['fish','🐟'],['kite','🪁'],['lion','🦁'],['moon','🌙'],['pig','🐷'],['tiger','🐯'],['zebra','🦓'],['banana','🍌'],['hat','🎩'],['duck','🦆']];
 const isV=c=>'aeiou'.includes(c);
 function aanHTML(w,e,L,ans){const word=L==2?'':`<span class="aw"><b class="f1${L==0?' on':''}">${w[0]}</b>${w.slice(1)}</span>`;return `<div class="aan"><div class="big pic" id="pic">${e}</div><div class="phrase"><span class="aslot" id="slot"></span>${word}</div></div>`}
@@ -679,15 +719,26 @@ function aanFill(w){return v=>{const sl=$('#slot');if(!sl)return;sl.textContent=
 const WSND={cat:'Meow!',bat:'Flap flap!',ram:'Baa!',van:'Vroom!',pan:'Sizzle!',hen:'Cluck cluck!',pig:'Oink oink!',dog:'Woof woof!',fox:'Yip yip!',bus:'Beep beep!',bug:'Wiggle wiggle!',nut:'Crunch!',tub:'Splash!',sun:'So warm!',bed:'Time to sleep!',web:'A spider lives here!',six:'One, two, three, four, five, six!',ten:'Ten!',map:'Let’s go exploring!',cup:'Sip sip!',box:'What is inside?',log:'Thump!',hat:'What a nice hat!',mug:'Hot cocoa!',net:'Catch!',bin:'Tidy up!'};
 function mkwHTML(w,L){return `<div class="mkw"><div class="big pic${L==2?'':' ghost'}" id="pic">${L==2?'<span class="qm">?</span>':w.e}</div><div class="word">${w.w[0]}<span class="vslot" id="slot"></span>${w.w[2]}</div></div>`}
 function mkwFill(w){return v=>{const sl=$('#slot');if(!sl)return;sl.textContent=v;sl.classList.add('filled');const p=$('#pic');if(p){p.innerHTML=w.e;p.classList.remove('ghost','alive');void p.offsetWidth;p.classList.add('alive')}}}
+const hearB=(lg)=>`<button class="hear${lg?' lg':''}" aria-label="Hear the word">🔊</button>`;
+function startHTML(w,e){return `<div class="mkw"><div class="prow"><div class="big pic" id="pic">${e}</div>${hearB()}</div><div class="word"><span class="vslot" id="slot"></span>${w.slice(1)}</div></div>`}
+function startFill(e){return v=>{const sl=$('#slot');if(!sl)return;sl.textContent=v;sl.classList.add('filled');const p=$('#pic');if(p){p.classList.remove('alive');void p.getBoundingClientRect();p.classList.add('alive')}}}
+function mkwHTML2(w,hide){return `<div class="mkw"><div class="prow">${hide?`<div class="big pic" id="pic">${hearB(1)}</div>`:`<div class="big pic" id="pic">${w.e}</div>${hearB()}`}</div><div class="word">${w.w[0]}<span class="vslot" id="slot"></span>${w.w[2]}</div></div>`}
+function mkwFill2(w){return v=>{const sl=$('#slot');if(!sl)return;sl.textContent=v;sl.classList.add('filled');const p=$('#pic');if(p){p.innerHTML=w.e;p.classList.remove('alive');void p.getBoundingClientRect();p.classList.add('alive')}}}
+const vstrip=()=>`<div class="vstrip">${'aeiou'.split('').map(v=>`<b style="color:${VCOL[v]}">${v}</b>`).join('')}<small>vowels</small></div>`;
+function jarHTML(inside,label=true){const lab=label?`<text class="jlab" x="100" y="109" text-anchor="middle" font-size="16" font-weight="600" letter-spacing="4">${'aeiou'.split('').map(v=>`<tspan fill="${VCOL[v]}">${v}</tspan>`).join('')}</text>`:'';
+ const mid=inside?(inside.startsWith('<svg')?inside.replace('<svg ','<svg x="78" y="40" width="44" height="44" class="popin" '):`<text x="100" y="74" text-anchor="middle" font-size="${inside.length>1?30:34}" font-weight="600" fill="#21343b" class="popin">${inside}</text>`):'<g id="slot" class="hole"><circle cx="100" cy="62" r="23" fill="rgba(255,255,255,.6)" stroke="#ef7b5b" stroke-width="3" stroke-dasharray="7 5"/></g>';
+ return `<div class="build" id="build"><svg viewBox="0 0 200 130" role="img" aria-label="the vowel jar"><rect width="200" height="130" fill="#eaf6f3"/><rect y="120" width="200" height="10" fill="#cfe7df"/><rect x="64" y="10" width="72" height="13" rx="5" fill="#b07a4a"/><path d="M68 23h64v9c10 6 15 14 15 26v46c0 11-8 17-20 17H73c-12 0-20-6-20-17V58c0-12 5-20 15-26z" fill="rgba(170,215,235,.5)" stroke="#7fb8cf" stroke-width="3"/><rect x="60" y="92" width="80" height="24" rx="8" fill="#fff"/>${lab}${mid}</svg></div>`}
+function jarFill(x){const b=$('#build');if(!b)return;b.outerHTML=jarHTML(x);const n=$('#build');if(n){n.classList.add('done')}}
+function hlSay(list){list.forEach((v,i)=>setTimeout(()=>{if(!CUR)return;const j=CUR.ch.findIndex(c=>c.v===v);const b=document.querySelector(`.ch[data-i="${j}"]`);if(b){b.classList.add('hl');setTimeout(()=>b.classList.remove('hl'),1100)}say(`${v}, like ${VA[v][0]}.`,false)},i*1400))}
 const FAM_OLD={num:{name:'adding and numbers',skills:['add','count','sub','compare','pattern','shapes']},word:{name:'vowels and words',skills:['vowel','first','rhyme']},world:{name:'seasons and time',skills:['season','nextseason','daypart','days']}};
 const SECT=[
  {id:'add',name:'Adding',line:'Put two groups together and count them all.',skills:['add']},
  {id:'pattern',name:'Patterns',line:'Red, green, red, green… what comes next?',skills:['pattern']},
  {id:'shapes',name:'Shapes',line:'Find the circle, the star or the triangle.',skills:['shapes']},
  {id:'season',name:'Seasons',get line(){return `${SEASONS.slice(0,-1).map(cap).join(', ')} and ${cap(SEASONS.at(-1))}.`},skills:['season']},
- {id:'vowel',name:'Vowels',line:'Learn A, E, I, O, U, then a or an, then make words.',skills:['vowelfind','aan','vowel']}];
+ {id:'vowel',name:'Vowels',line:'Meet a, e, i, o, u one by one — then a or an, then make words.',skills:['vowels']}];
 const FAM=Object.fromEntries(SECT.map(x=>[x.id,{name:x.name,skills:x.skills}]));
-const GROUPS=[['Adding',['add','count']],['Patterns',['pattern']],['Shapes',['shapes']],['Seasons',['season']],['Vowels',['vowelfind','aan','vowel']]];
+const GROUPS=[['Adding',['add','count']],['Patterns',['pattern']],['Shapes',['shapes']],['Seasons',['season']],['Vowels',['vowels']]];
 const sk=id=>S.skills[id]=S.skills[id]||{lv:0,streak:0,demos:0,hist:[]};
 function unlocked(id){if(id==='sub')return sk('add').lv>=1||sk('count').lv>=1;if(id==='days')return sk('nextseason').lv>=1||sk('season').hist.length>=6;if(id==='nextseason')return sk('season').hist.length>=3;return true}
 
@@ -727,7 +778,7 @@ function startSection(id){const q=fresh('qq',Object.keys(QUESTS));const f=fresh(
 let QS=null,CUR=null;
 function startQuest(c){QS={...c,n:0,first:0,asked:0,lastSk:[]};show('play');$('#playPeb').innerHTML=pebble('happy');drawScene();const intro=`${FAM[c.fam].name}! ${c.f.n.split(' ')[0]} ${c.line}. Each right answer helps.`;$('#prompt').textContent=intro;say(intro);setTimeout(nextQ,2800)}
 function drawScene(d){$('#scene').innerHTML=sceneSVG(QS.q,QS.n,d,QS.f)+`<div class="who"><i>${QS.f.e}</i>${esc(QS.f.n.split(' ')[0])}</div><div class="steps">${Array.from({length:6},(_,i)=>`<i class="${i<QS.n?'f':''}"></i>`).join('')}</div>`}
-function chooseSkill(){if(QS.fam==='vowel')return QS.n<2?'vowelfind':QS.n<4?'aan':'vowel';if(FAM[QS.fam].skills.length===1)return FAM[QS.fam].skills[0];const ids=FAM[QS.fam].skills.filter(unlocked);const un=ids.filter(id=>!sk(id).seen);if(un.length&&QS.lastSk.length===0)return un[0];const last=QS.lastSk.slice(-2);let pool=ids.filter(id=>!(last.length==2&&last[0]===id&&last[1]===id));
+function chooseSkill(){if(QS.fam==='vowel')return 'vowels';if(FAM[QS.fam].skills.length===1)return FAM[QS.fam].skills[0];const ids=FAM[QS.fam].skills.filter(unlocked);const un=ids.filter(id=>!sk(id).seen);if(un.length&&QS.lastSk.length===0)return un[0];const last=QS.lastSk.slice(-2);let pool=ids.filter(id=>!(last.length==2&&last[0]===id&&last[1]===id));
  const w=pool.map(id=>{const h=sk(id).hist.slice(-8);const r=h.length?h.filter(x=>x==='a').length/h.length:0;return 1+(h.length<3?1.5:0)+(1-r)*1.5-(QS.lastSk.at(-1)===id?.8:0)});let t=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<pool.length;i++){t-=w[i];if(t<=0)return pool[i]}return pool[0]}
 function neckHTML(seq){const n=seq.length+1;const s=Math.max(24,Math.min(44,Math.floor(330/n)-3));const y=i=>Math.round(s*.9*(1-Math.pow(2*i/(n-1)-1,2)));
  return `<div class="neck" style="--s:${s}px"><svg class="str" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M2 2 Q50 46 98 2" stroke="#b07a4a" stroke-width="1.4" fill="none" vector-effect="non-scaling-stroke" style="stroke-width:3px"/></svg><div class="beads">${seq.map((x,i)=>`<span class="bd" style="--i:${i};margin-top:${y(i)}px">${x}</span>`).join('')}<span class="bd slot" id="slot" style="--i:${n-1};margin-top:${y(n-1)}px"></span></div></div>`}
@@ -751,6 +802,7 @@ window.addEventListener('pointerup',e=>{if(!BD)return;const{b,g,moved}=BD;BD=nul
 window.addEventListener('pointercancel',()=>{if(!BD)return;const{b,g}=BD;BD=null;beadBack(b,g)});
 function nextQ(skip){if(!$('#play').classList.contains('on')||LES)return;const id=QS.force||chooseSkill();QS.force=null;
  if(!skip&&QS.fam==='shapes'&&!QS.played){QS.played=1;const first=!sk('shapes').seen;sk('shapes').seen=1;save();QS.force=id;runLesson(first?'shapes':'shapesQuick');return}
+ {const tk=SK[id].teach&&SK[id].teach(sk(id).lv);if(!skip&&tk&&!(sk(id).taught||[]).includes(tk)){const z=sk(id);z.taught=(z.taught||[]).concat(tk);z.seen=1;save();QS.force=id;runLesson(id);return}}
  if(!skip&&!sk(id).seen&&LESSON[id]){sk(id).seen=1;save();QS.force=id;runLesson(id);return}
  QS.lastSk.push(id);const L=sk(id).lv;let g,tries=0;
  do{g=SK[id].gen(L,QS.f);tries++}while(tries<40&&S.recent.slice(-60).includes(g.key)||(tries>=40&&tries<60&&S.recent.slice(-6).includes(g.key)));
@@ -759,24 +811,24 @@ function nextQ(skip){if(!$('#play').classList.contains('on')||LES)return;const i
  const vis=$('#vis');vis.style.display=g.noVis?'none':'flex';vis.innerHTML=g.vis||'';
  document.querySelectorAll('.fly').forEach(x=>x.remove());BD=null;
  $('#choices').className='choices'+(g.drop?' drop':'')+(g.necklace?' beads':'')+(g.cls?' '+g.cls:'')+(g.ch.length>=5||(g.ch.length>=4&&id==='season')?' five':'');$('#choices').innerHTML=g.ch.map((c,i)=>`<button class="ch${c.wide?' wide':''}" data-i="${i}" aria-label="${esc(c.say||c.v)}">${c.h}</button>`).join('');
- if(g.after)g.after();say(g.say);countN=0}
+ if(g.after)g.after();say(g.say);if(g.word2)say(g.word2,false);countN=0}
 let countN=0;
 function scatter(k,e){const f=$('#field');const W=f.clientWidth||300,H=f.clientHeight||190;const cols=Math.max(3,Math.round(Math.sqrt(k*W/H)+.5)),rows=Math.ceil(k/cols)+(k>6?1:0);const cells=shuffle(Array.from({length:cols*rows},(_,i)=>i)).slice(0,k);
  f.innerHTML=cells.map(c=>{const cx=(c%cols+.5)/cols,cy=(Math.floor(c/cols)+.5)/rows;const x=Math.min(92,Math.max(8,cx*100+R(-6,6)*(1/cols*3))),y=Math.min(86,Math.max(14,cy*100+R(-8,8)/rows*2));return `<span class="obj" data-tap="1" style="left:${x}%;top:${y}%;rotate:${R(-14,14)}deg">${e}</span>`}).join('')}
-$('#vis').addEventListener('click',e=>{if(!CUR)return;const o=e.target.closest('[data-tap]');if(o&&CUR.tapCount&&!o.classList.contains('gone')){if(o.classList.contains('c'))return;countN++;o.classList.add('c');o.dataset.n=countN;sfx.tap();say(String(countN));return}
+$('#vis').addEventListener('click',e=>{if(!CUR)return;const hb=e.target.closest('.hear');if(hb){sfx.tap();say(CUR.word2||'');hb.classList.remove('ping');void hb.offsetWidth;hb.classList.add('ping');return}const o=e.target.closest('[data-tap]');if(o&&CUR.tapCount&&!o.classList.contains('gone')){if(o.classList.contains('c'))return;countN++;o.classList.add('c');o.dataset.n=countN;sfx.tap();say(String(countN));return}
  const g=e.target.closest('.gpick');if(g)answer(g.dataset.g,g)});
 $('#choices').addEventListener('click',e=>{const b=e.target.closest('.ch');if(!b||!CUR||CUR.drop)return;const c=CUR.ch[+b.dataset.i];if(c.say&&CUR.id!=='vowel')say(c.say);answer(c.v,b)});
-$('#sayBtn').onclick=()=>{if(CUR)say(CUR.say)};
+$('#sayBtn').onclick=()=>{if(CUR){say(CUR.say);if(CUR.word2)say(CUR.word2,false)}};
 function answer(v,el){if(CUR.busy)return;const dt=Date.now()-CUR.t0;const ok=String(v)===String(CUR.ans);
  if(ok){CUR.busy=true;el.classList.add('yes');$('#playPeb').innerHTML=pebble('cheer');$('#playPeb').classList.remove('hop');void $('#playPeb').offsetWidth;$('#playPeb').classList.add('hop');burst(el);sfx.yes();const first=CUR.tries===0;const msg=(CUR.yay?CUR.yay+' ':'')+(first?pick(PRAISE):pick(PRAISE_H));
-  record(first?'a':'h');QS.n++;if(first)QS.first++;$('#note').textContent=msg;say(msg);setTimeout(()=>{sfx.step();drawScene();const vm=QS.fam==='vowel'?{2:'You know the vowels! Now: a or an?',4:'Now let’s make words with vowel stones!'}[QS.n]:null;const sl=vm||pick(QUESTS[QS.q].step);$('#prompt').textContent=sl;if(vm)say(sl,false)},700);
+  record(first?'a':'h');QS.n++;if(first)QS.first++;$('#note').textContent=msg;say(msg);setTimeout(()=>{sfx.step();drawScene();const sl=pick(QUESTS[QS.q].step);$('#prompt').textContent=sl;say(sl,false)},700);
   setTimeout(()=>QS.n>=6?endQuest():nextQ(),2200);return}
  CUR.tries++;el.classList.remove('no');void el.offsetWidth;el.classList.add('no');sfx.no();$('#playPeb').classList.remove('tilt');void $('#playPeb').offsetWidth;$('#playPeb').classList.add('tilt');
  if(dt<1200&&!CUR.fast){CUR.fast=true;CUR.tries--;const m=pick(SLOW);$('#note').textContent=m;say(m)}
- else if(CUR.tries===1){$('#note').textContent=CUR.hint;say(pick(TRY)+' '+CUR.hint);if(CUR.hintFx)setTimeout(CUR.hintFx,2500);if(CUR.id==='first'||CUR.id==='rhyme')setTimeout(()=>CUR&&CUR.ch.forEach(c=>say(c.say,false)),3200);if(CUR.tapCount)document.querySelectorAll('#vis [data-tap]:not(.gone)').forEach((o,i)=>setTimeout(()=>{o.style.transform='scale(1.25)';setTimeout(()=>o.style.transform='',250)},i*120))}
+ else if(CUR.tries===1){const hm=pick(TRY)+' '+CUR.hint;$('#note').textContent=hm;say(hm);if(CUR.hintFx)setTimeout(CUR.hintFx,2500);if(CUR.id==='first'||CUR.id==='rhyme')setTimeout(()=>CUR&&CUR.ch.forEach(c=>say(c.say,false)),3200);if(CUR.tapCount)document.querySelectorAll('#vis [data-tap]:not(.gone)').forEach((o,i)=>setTimeout(()=>{o.style.transform='scale(1.25)';setTimeout(()=>o.style.transform='',250)},i*120))}
  if(CUR.tries>=2){CUR.busy=true;record('d');const C=CUR;$('#playPeb').innerHTML=pebble('happy');
   if(C.tapCount){document.querySelectorAll('#vis .c').forEach(o=>o.classList.remove('c'));const t=[...document.querySelectorAll('.ch')].find((b,i)=>String(C.ch[i].v)===String(C.ans));$('#note').textContent='Let’s count them together.';say(pick(DEMO)+' Let’s count them together.');setTimeout(()=>countAlong(C.id==='count'?'#vis .obj':'#vis .o:not(.gone)',()=>{if(t)t.classList.add('show');$('#note').textContent=C.demo;talk(C.demo,()=>setTimeout(nextQ,500))}),2200);C.t0=Date.now();return}
-  const d=pick(DEMO)+' '+CUR.demo;$('#note').textContent=CUR.demo;say(d);
+  const d=pick(DEMO)+' '+CUR.demo;$('#note').textContent=d;say(d);
   const t=CUR.group?document.querySelector(`.gpick[data-g="${CUR.ans}"]`):[...document.querySelectorAll('.ch')].find((b,i)=>String(CUR.ch[i].v)===String(CUR.ans));if(t)t.classList.add('show');setTimeout(nextQ,4200)}
  CUR.t0=Date.now()}
 function burst(el,n=12,chars=['✨','⭐','💛','🌟']){if(!el)return;const r=el.getBoundingClientRect();for(let i=0;i<n;i++){const s=document.createElement('span');s.className='spark';s.textContent=pick(chars);const a=Math.random()*Math.PI*2,d=60+Math.random()*70;s.style.left=r.left+r.width/2+'px';s.style.top=r.top+r.height/2+'px';s.style.setProperty('--dx',Math.cos(a)*d+'px');s.style.setProperty('--dy',Math.sin(a)*d-30+'px');s.style.animationDelay=Math.random()*.15+'s';document.body.appendChild(s);setTimeout(()=>s.remove(),1300)}}
@@ -921,6 +973,29 @@ const LESSON={
  vowelfind(){const vs=['a','e','i','o','u'];return[
   n=>{V(`<div class="lrow">${vs.map(v=>`<div>${v}<span style="display:block;font-size:30px">${VA[v][1]}</span><small>${VA[v][0]}</small></div>`).join('')}</div>`);talk('These five letters are called vowels: A, E, I, O, U.',n)},
   ...vs.map((v,i)=>n=>{hl('#vis .lrow>div',i);talk(`This is ${v.toUpperCase()}. It sounds like the start of ${VA[v][0]}.`,n)})]},
+ vowels(){const L=sk('vowels').lv;const k=L>=10?'listen':L>=8?'make':L>=6?'aan':L>=4?'jar':L>=3?'U':L>=2?'IO':L>=1?'E':'A';
+  const kl=v=>`<div class="kl"><span class="kletter" style="color:${VCOL[v]}">${v}</span><span class="big">${VA[v][1]}</span></div>`;
+  const row=(list,v)=>`<div class="lrow">${list.map(([w,e])=>`<div>${e}<small>${v?`<b style="color:${VCOL[v]}">${w[0]}</b>${w.slice(1)}`:w}</small></div>`).join('')}</div>`;
+  const five=()=>`<div class="lrow">${'aeiou'.split('').map(v=>`<div><b style="font-size:34px;color:${VCOL[v]}">${v}</b><span style="display:block;font-size:26px">${VA[v][1]}</span></div>`).join('')}</div>`;
+  const T={
+   A:[n=>{V(kl('a'));talk('This is a. A is for apple.',n)},n=>{V(row(STARTW.a,'a'));talk('Apple, ant, axe. They all start with a.',n)},
+      n=>{V(startHTML('apple','🍎'));talk('Watch. A goes at the start.',()=>{startFill('🍎')('a');sfx.yes();talk('A, apple!',n)})}],
+   E:[n=>{V(kl('e'));talk('New letter! This is e. E is for egg.',n)},n=>{V(row(STARTW.e,'e'));talk('Egg, elephant. They start with e.',n)},
+      n=>{V(`<div class="lrow"><div>🍎<small><b style="color:${VCOL.a}">a</b>pple</small></div><div>🥚<small><b style="color:${VCOL.e}">e</b>gg</small></div></div>`);talk('Now you know a and e. Listen for the first sound.',n)}],
+   IO:[n=>{V(kl('i'));talk('This is i. I is for igloo.',n)},n=>{V(kl('o'));talk('This is o. O is for octopus.',n)},n=>{V(row(STARTW.o,'o'));talk('Octopus, otter, ox. They start with o.',n)}],
+   U:[n=>{V(kl('u'));talk('This is u. U is for umbrella.',n)},n=>{V(five());talk('Now you know five letters. Let’s say them.',n)},
+      ...'aeiou'.split('').map((v,i)=>n=>{hl('#vis .lrow>div',i);talk(`${v}, like ${VA[v][0]}.`,n,900)}),n=>{hl('#vis .lrow>div',-1);talk('These five letters are called vowels!',n)}],
+   jar:[n=>{V(`<div style="width:100%">${jarHTML('')}</div>`);talk('This is Pebble’s vowel jar.',n)},n=>{const l=document.querySelector('#build .jlab');if(l)l.classList.add('flash');talk('Only vowels go in: a, e, i, o, u.',n)},
+      n=>{V(`<div class="lrow"><div style="font-size:34px;opacity:.6">b</div><div style="font-size:34px;opacity:.6">m</div><div style="font-size:34px;opacity:.6">t</div></div>`);talk('Other letters, like b, m and t, stay out.',n)},
+      n=>{V(`<div style="width:100%">${jarHTML('')}</div>`);talk('Watch. E is a vowel.',()=>{jarFill('e');sfx.yes();talk('In it goes!',n)})}],
+   aan:[n=>{V(`<div class="lrow"><div>⚽<small>a ball</small></div><div>🐶<small>a dog</small></div><div>🐱<small>a cat</small></div></div>`);talk('We say a before most words. A ball, a dog, a cat.',n)},
+      n=>{V(`<div class="lrow"><div>🍎<small>an <b style="color:${VCOL.a}">a</b>pple</small></div><div>🥚<small>an <b style="color:${VCOL.e}">e</b>gg</small></div><div>🐘<small>an <b style="color:${VCOL.e}">e</b>lephant</small></div></div>`);talk('If a word starts with a vowel, we say an. An apple, an egg, an elephant.',n)},
+      n=>{V(`<div style="width:100%">${aanHTML('apple','🍎',0,'an')}${vstrip()}</div>`);talk('Apple starts with a. A is a vowel. So…',()=>{aanFill('apple')('an');sfx.yes();talk('An apple!',n)})}],
+   make:[n=>{V(mkwHTML2({w:'cat',e:'🐱',v:'a'},false));talk('Every little word has a vowel in the middle.',n)},
+      n=>{talk('Say it slowly. C… a… t. The middle sound is a.',()=>{mkwFill2({w:'cat',e:'🐱'})('a');sfx.yes();talk('Cat! Meow!',n)})}],
+   listen:[n=>{V(mkwHTML2({w:'dog',e:'🐶',v:'o'},true));talk('Now there is no picture. Tap the speaker to hear the word.',()=>{say('dog',false);setTimeout(n,1300)})},
+      n=>{talk('Dog. D… o… g. The middle sound is o, like octopus.',()=>{mkwFill2({w:'dog',e:'🐶'})('o');sfx.yes();talk('Dog! Woof woof!',n)})}]};
+  return T[k]},
  aan(){return[
   n=>{V(`<div class="lrow"><div>⚽<small>a ball</small></div><div>🐶<small>a dog</small></div><div>🐱<small>a cat</small></div></div>`);talk('We say A before most words: a ball, a dog, a cat.',n)},
   n=>{V(`<div class="lrow"><div>🍎<small>an <b style="color:var(--coral)">a</b>pple</small></div><div>🥚<small>an <b style="color:var(--coral)">e</b>gg</small></div><div>🐘<small>an <b style="color:var(--coral)">e</b>lephant</small></div></div>`);talk('But when a word starts with a vowel, A, E, I, O or U, we say AN: an apple, an egg, an elephant.',n)},
@@ -979,7 +1054,7 @@ const holdStart=e=>{e.preventDefault();holdS=Date.now();clearInterval(holdT);hol
 const holdEnd=()=>{clearInterval(holdT);ring.style.strokeDashoffset=75.4};
 const hb=$('#holdBtn');hb.addEventListener('pointerdown',holdStart);['pointerup','pointerleave','pointercancel'].forEach(ev=>hb.addEventListener(ev,holdEnd));hb.addEventListener('contextmenu',e=>e.preventDefault());
 function status(id){const h=sk(id).hist.slice(-8);if(h.length<3)return['not','Not tried yet'];const r=h.filter(x=>x==='a').length/h.length;const d=h.filter(x=>x==='d').length/h.length;if(r>=.75&&h.length>=5)return['can','Can do'];if(d>=.5)return['not','Not yet'];return['lrn','Learning']}
-const TIPS={aan:'Point at things at home and say them with a or an: a cup, an orange, an egg.',vowelfind:'Hunt for vowels on cereal boxes and signs: can your child find A, E, I, O and U?',count:'Count the stairs together as you walk up them.',add:'At snack time, put 3 grapes and 2 more on a plate. How many now?',sub:'Build a tower of 6 blocks and take 2 off. How many are left?',compare:'Make two piles of socks. Which pile has more? How do you know?',pattern:'Clap a pattern — clap, clap, stamp — and ask your child to carry it on.',shapes:'Go on a shape hunt: find a circle, a rectangle and a triangle at home.',vowel:'Say a word slowly, like “c-a-t”, and ask which sound is in the middle.',first:'Play “I spy” with first letters: I spy something beginning with B.',rhyme:'Take turns making up silly rhymes: cat, hat, splat…',get season(){return `Look outside together: which season is it — ${SEASONS.slice(0,-1).join(', ')} or ${SEASONS.at(-1)}? How can you tell?`},nextseason:'Name the five seasons in order on your fingers, then start again.',daypart:'At bedtime, talk about three things you did this morning, in the day and tonight.',days:'Say the days of the week together at breakfast. What day is tomorrow?'};
+const TIPS={get vowels(){const L=sk('vowels').lv;return L<4?'Play “I spy” with first sounds: I spy something that starts with a, like apple.':L<8?'Point at things at home and say them with a or an: a cup, an orange, an egg.':'Say a short word slowly, like “c-a-t”, and ask which sound is in the middle.'},aan:'Point at things at home and say them with a or an: a cup, an orange, an egg.',vowelfind:'Hunt for vowels on cereal boxes and signs: can your child find A, E, I, O and U?',count:'Count the stairs together as you walk up them.',add:'At snack time, put 3 grapes and 2 more on a plate. How many now?',sub:'Build a tower of 6 blocks and take 2 off. How many are left?',compare:'Make two piles of socks. Which pile has more? How do you know?',pattern:'Clap a pattern — clap, clap, stamp — and ask your child to carry it on.',shapes:'Go on a shape hunt: find a circle, a rectangle and a triangle at home.',vowel:'Say a word slowly, like “c-a-t”, and ask which sound is in the middle.',first:'Play “I spy” with first letters: I spy something beginning with B.',rhyme:'Take turns making up silly rhymes: cat, hat, splat…',get season(){return `Look outside together: which season is it — ${SEASONS.slice(0,-1).join(', ')} or ${SEASONS.at(-1)}? How can you tell?`},nextseason:'Name the five seasons in order on your fingers, then start again.',daypart:'At bedtime, talk about three things you did this morning, in the day and tonight.',days:'Say the days of the week together at breakfast. What day is tomorrow?'};
 function renderGrown(){const d=S.days[today()]||{sec:0,quests:0};const all=Object.values(S.days);const tot=all.reduce((a,b)=>a+(b.quests||0),0);const lg=S.log.slice(-50);const ft=lg.length?Math.round(lg.filter(x=>x.r==='a').length/lg.length*100):0;
  $('#kpis').innerHTML=`<div class="kpi"><b>${Math.round(d.sec/60)} min</b><span>played today</span></div><div class="kpi"><b>${tot}</b><span>friends helped in all</span></div><div class="kpi"><b>${lg.length?ft+'%':'–'}</b><span>right first try (last ${lg.length||0})</span></div>`;
  $('#skillList').innerHTML=GROUPS.map(([gn,ids])=>`<p style="margin-top:12px;font-weight:600;color:var(--ink)">${gn}</p>`+ids.map(id=>{const s=sk(id),[c,t]=status(id);return `<div class="sk"><div>${SK[id].name}${id==='count'?' (Feed the friends)':''}<small>Level: ${SK[id].lv[s.lv]}</small></div><span class="chip ${c}">${t}</span><div class="dots">${s.hist.slice(-12).map(x=>`<i class="${x}"></i>`).join('')}</div></div>`}).join('')).join('');
