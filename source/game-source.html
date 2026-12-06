@@ -467,16 +467,40 @@ function unlockAudio(){try{navigator.audioSession&&(navigator.audioSession.type=
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){try{ac&&ac.resume();speechSynthesis.resume()}catch(e){}}});
 function mkU(t){const u=new SpeechSynthesisUtterance(t);if(voice)u.voice=voice;u.lang=voice?voice.lang:(/^en/i.test(navigator.language||'')?navigator.language:'en-US');u.volume=1;u.rate=.9;u.pitch=1.08;return u}
 /* Chrome on Android drops speech that starts right after cancel(), so wait a moment */
-let SGEN=0,SSTART=0,SWAIT=0;function hush(){SGEN++;try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}}
-const setB=t=>{const pr=$('#prompt');if(pr&&$('#play').classList.contains('on'))pr.textContent=t};
-function say(t,cut=true,quiet=false){if(!t)return;if(!S.set.voice||!HAS_TTS){if(!quiet)setB(t);return}try{const busy=cut&&(speechSynthesis.speaking||speechSynthesis.pending);if(busy)hush();else if(cut)SGEN++;const g0=SGEN,s0=SSTART;const u=mkU(t);let st=false;if(cut&&!quiet)setB(t);u.addEventListener('start',()=>{SSTART++});
- if(!quiet){u.onstart=()=>{st=true;setB(t)};u.onerror=e=>{if(!st&&SGEN===g0&&!/interrupt|cancel/.test(e&&e.error||''))setB(t)};setTimeout(()=>{if(!st&&SGEN===g0&&SSTART===s0)setB(t)},3500)}
- const go=()=>{if(SGEN!==g0)return;try{speechSynthesis.resume();speechSynthesis.speak(u)}catch(e){}};if(busy){SWAIT=Date.now()+160;setTimeout(go,150)}else{const d=SWAIT-Date.now();if(d>0)setTimeout(go,d+20);else go()}}catch(e){}}
-function talk(t,cb,min=1100){let done=false,tm=null,started=false;const fin=()=>{if(done)return;done=true;clearTimeout(tm);setTimeout(()=>cb&&cb(),350)};
- if(S.set.voice&&HAS_TTS){try{const u=mkU(t);u.onstart=()=>{started=true;SSTART++;setB(t);clearTimeout(tm);tm=setTimeout(fin,Math.max(min,t.length*100+2500))};u.onend=fin;u.onerror=()=>{setB(t);fin()};
-  tm=setTimeout(()=>{if(!started){setB(t);tm=setTimeout(fin,Math.max(min,t.length*80+700))}},3000);
-  const busy=speechSynthesis.speaking||speechSynthesis.pending;if(busy)hush();setTimeout(()=>{try{speechSynthesis.resume();speechSynthesis.speak(u)}catch(e){}},busy?150:0)}catch(e){setB(t);tm=setTimeout(fin,Math.max(min,t.length*80+700))}}
- else{setB(t);tm=setTimeout(fin,Math.max(min,t.length*80+700))}}
+/* ---------- VOICE: recorded clips played one line at a time ----------
+   Lines are split into sentences; each sentence plays its recorded clip (audio/<hash>.mp3) if we have one,
+   otherwise the phone voice. A new line never cuts off the line being spoken: it waits its turn.
+   "cut" only drops lines that have not started yet. {a} in a line = the SOUND of letter a. */
+const CLIPS=new Set(('/*CLIPS*/').split(' ').filter(Boolean));
+const shown=t=>String(t).replace(/\{(\w)\}/g,'$1');
+const normT=t=>String(t).replace(/[’‘]/g,"'").replace(/[“”]/g,'"').replace(/\s+/g,' ').trim();
+function hashT(t){let h=0x811c9dc5;for(const ch of normT(t)){h^=ch.codePointAt(0);h=Math.imul(h,0x01000193)>>>0}return ('0000000'+h.toString(16)).slice(-8)}
+const sents=t=>normT(t).split(/(?<=[.!?])\s+/).filter(Boolean);
+const clipURL=x=>{const h=hashT(x);return CLIPS.has(h)?'audio/'+h+'.mp3':null};
+const setB=t=>{const pr=$('#prompt');if(pr&&$('#play').classList.contains('on'))pr.textContent=shown(t)};
+let SGEN=0,LINEID=0;const SQ=[];let SCUR=null,SAUD=null,STMR=null;
+function hush(){SGEN++;SQ.length=0;if(SAUD){try{SAUD.onended=SAUD.onerror=null;SAUD.pause()}catch(e){}}SAUD=null;clearTimeout(STMR);try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}const c=SCUR;SCUR=null;if(c&&c.cb)c.cb(true)}
+function prefetch(list){if(!navigator.onLine&&navigator.onLine!==undefined)return;(list||[]).filter(Boolean).forEach(t=>sents(t).forEach(x=>{const u=clipURL(x);if(u&&!prefetch.done.has(u)){prefetch.done.add(u);try{fetch(u).catch(()=>{})}catch(e){}}}))}prefetch.done=new Set();
+function pump(){if(SCUR||!SQ.length)return;const it=SQ.shift();SCUR=it;const g=SGEN;let fin=false;
+ const finish=()=>{if(fin||g!==SGEN)return;fin=true;clearTimeout(STMR);SAUD=null;SCUR=null;if(it.cb)it.cb();setTimeout(pump,it.gap||120)};
+ const started=()=>{if(g!==SGEN)return;if(!it.quiet&&it.show!==null)setB(it.show!=null?it.show:it.text);if(it.onstart)it.onstart()};
+ const est=shown(it.text).length*95+2500;
+ const viaTTS=()=>{if(g!==SGEN)return;if(!HAS_TTS){started();STMR=setTimeout(finish,Math.min(est,shown(it.text).length*70+600));return}
+  try{const u=mkU(shown(it.text).replace(/\{(\w)\}/g,'$1'));let st=false;u.onstart=()=>{st=true;started()};u.onend=finish;u.onerror=()=>{if(!st)started();finish()};
+   speechSynthesis.resume();speechSynthesis.speak(u);STMR=setTimeout(()=>{if(!st)started();finish()},est+2000)}catch(e){started();finish()}};
+ let url=clipURL(it.text);if(!url){const m=it.text.match(/^(.+?:)\s+(.+?)[.!?]?$/u);if(m){const parts=[m[1],...m[2].split(/[\s,]+/).map(x=>x.replace(/\uFE0F/g,''))].filter(Boolean);if(parts.every(x=>clipURL(x))){SCUR=null;SQ.unshift(...parts.map((x,k)=>({...it,text:x,show:k===0?it.text:null,first:it.first&&k===0,cb:k===parts.length-1?it.cb:null,onstart:k===0?it.onstart:null,gap:40})));return pump()}}}
+ if(!url&&window.__miss)window.__miss.push(it.text);
+ if(url){const a=new Audio(url);SAUD=a;a.preload='auto';let st=false;a.onplaying=()=>{if(!st){st=true;started()}};a.onended=finish;a.onerror=()=>{if(g!==SGEN||st)return finish();SAUD=null;viaTTS()};
+  const p=a.play();if(p&&p.catch)p.catch(()=>{if(g===SGEN&&!st){SAUD=null;viaTTS()}});STMR=setTimeout(()=>{if(!st)started();finish()},est+4000)}
+ else viaTTS()}
+function enqueue(t,cut,quiet,o={}){const id=++LINEID;const ss=sents(t);if(!ss.length){o.cb&&o.cb();return}
+ if(cut){for(let k=SQ.length-1;k>=0;k--){if(!(SCUR&&SQ[k].lid===SCUR.lid))SQ.splice(k,1)}}
+ ss.forEach((x,k)=>SQ.push({text:x,line:t,lid:id,first:k===0,quiet,onstart:k===0?o.onstart:null,cb:k===ss.length-1?o.cb:null}));pump()}
+function whenQuiet(cb,max=8000){const t0=Date.now();const k=()=>{if((!SCUR&&!SQ.length)||!S.set.voice||Date.now()-t0>max)cb();else setTimeout(k,150)};k()}
+function say(t,cut=true,quiet=false,onstart){if(!t)return;if(!S.set.voice){if(!quiet)setB(t);onstart&&onstart();return}enqueue(t,cut,quiet,{onstart})}
+function talk(t,cb,min=1100){let done=false;const fin=()=>{if(done)return;done=true;setTimeout(()=>cb&&cb(),350)};
+ if(!S.set.voice){setB(t);setTimeout(fin,Math.max(min,shown(t).length*80+700));return}
+ enqueue(t,true,false,{cb:(stopped)=>{if(!stopped)fin()}})}
 
 /* ---------- art: Pebble ---------- */
 function pebble(mood='happy'){const m={happy:'<path d="M42 62q8 7 16 0" stroke="#2b3a3f" stroke-width="3.5" fill="none" stroke-linecap="round"/>',think:'<path d="M43 64h14" stroke="#2b3a3f" stroke-width="3.5" stroke-linecap="round"/>',cheer:'<path d="M40 60q10 12 20 0z" fill="#2b3a3f"/><path d="M45 64q5 3 10 0" fill="#ef7b5b"/>'}[mood];
@@ -670,22 +694,22 @@ vowels:{fam:'vowel',name:'Vowels',lv:['meet a','a and e','meet i and o','meet u 
   if(L<=3){let v;if(L==0)v='a';else if(L==1)v=pick(['a','e','e']);else if(L==2)v=Math.random()<.7?pick(['i','o']):pick(['a','e']);else v=Math.random()<.4?'u':pick(['a','e','i','o']);
    const[w,e]=fresh('vs'+v,STARTW[v]);const known=['a','e','i','o','u'].slice(0,[1,2,4,5][L]);
    const opts=L==0?shuffle(['a',pick(CONS)]):L==1?['a','e']:shuffle([v,...sample(known.filter(x=>x!==v),2)]);
-   const q=L==0?'It starts with a. Drag a in!':'What sound does it start with?';
-   return{key:'vs'+w+L,q,say:q,word2:w,drop:true,cls:'stones',vis:startHTML(w,e),fill:startFill(e),yay:`${v}, for ${w}!`,ch:opts.map(x=>stone(x,true)),ans:v,
-    hint:`Say ${w} slowly. Listen to the very first sound.`,hintFx(){hlSay(opts.filter(x=>VA[x]))},demo:w===VA[v][0]?`${cap(w)} starts with ${v}.`:`${cap(w)} starts with ${v}, like ${VA[v][0]}.`}}
+   const q=L==0?'It starts with {a}. Drag {a} in!':'What sound does it start with?';
+   return{key:'vs'+w+L,q,say:q,word2:w,drop:true,cls:'stones',vis:startHTML(w,e),fill:startFill(e),yay:`{${v}}, for ${w}!`,ch:opts.map(x=>stone(x,true)),ans:v,
+    hint:`Say ${w} slowly. Listen to the very first sound.`,hintFx(){hlSay(opts.filter(x=>VA[x]))},demo:w===VA[v][0]?`${cap(w)} starts with {${v}}.`:`${cap(w)} starts with {${v}}, like ${VA[v][0]}.`}}
   if(L<=5){if(L==4){const v=pick(['a','e','i','o','u']);const opts=shuffle([v,...sample(CONS,2)]);const q='Drag the vowel into the jar!';
-    return{key:'jl'+v+opts.join(''),q,say:q,drop:true,cls:'stones',vis:jarHTML(''),fill:x=>jarFill(x),yay:`Yes, ${v} is a vowel!`,ch:opts.map(x=>stone(x,false)),ans:v,hint:'Look at the jar. Only a, e, i, o and u go in.',hintFx(){const l=document.querySelector('#build .jlab');if(l){l.classList.remove('flash');void l.getBoundingClientRect();l.classList.add('flash')}},demo:`${v} is a vowel, so it goes in the jar.`}}
+    return{key:'jl'+v+opts.join(''),q,say:q,drop:true,cls:'stones',vis:jarHTML(''),fill:x=>jarFill(x),yay:`Yes, {${v}} is a vowel!`,ch:opts.map(x=>stone(x,false)),ans:v,hint:'Look at the jar. Only {a}, {e}, {i}, {o} and {u} go in.',hintFx(){const l=document.querySelector('#build .jlab');if(l){l.classList.remove('flash');void l.getBoundingClientRect();l.classList.add('flash')}},demo:`{${v}} is a vowel, so it goes in the jar.`}}
    const v=pick(['a','e','i','o','u']);const[w,e]=fresh('vs'+v,STARTW[v]);const others=sample(AAN.filter(x=>!isV(x[0][0])),2);const cards=shuffle([[w,e],...others]);const q='Which one starts with a vowel?';
-   return{key:'jw'+w+others.map(x=>x[0]).join(''),q,say:q,drop:true,cls:'pcards',vis:jarHTML(''),fill:()=>jarFill(e),yay:`${cap(w)} starts with ${v}!`,ch:cards.map(([x,y])=>({v:x,h:`<span class="em">${y}</span><small>${x}</small>`,say:x})),ans:w,
-    hint:'Say each picture. Which one starts with a, e, i, o or u?',hintFx(){cards.forEach(([x],i)=>setTimeout(()=>{const b=document.querySelectorAll('.ch')[i];if(b){b.classList.add('hl');setTimeout(()=>b.classList.remove('hl'),1100)}say(x,false)},i*1300))},demo:`${cap(w)} starts with ${v}. ${v} is a vowel.`}}
+   return{key:'jw'+w+others.map(x=>x[0]).join(''),q,say:q,drop:true,cls:'pcards',vis:jarHTML(''),fill:()=>jarFill(e),yay:`${cap(w)} starts with {${v}}!`,ch:cards.map(([x,y])=>({v:x,h:`<span class="em">${y}</span><small>${x}</small>`,say:x})),ans:w,
+    hint:'Say each picture. Which one starts with {a}, {e}, {i}, {o} or {u}?',hintFx(){cards.forEach(([x],i)=>{const b=document.querySelectorAll('.ch')[i];say(cap(x)+'.',false,false,()=>{if(b){b.classList.add('hl');setTimeout(()=>b.classList.remove('hl'),1100)}})})},demo:`${cap(w)} starts with {${v}}. {${v}} is a vowel.`}}
   if(L<=7){const[w,e]=fresh('aan',AAN);const ans=isV(w[0])?'an':'a';const F=w[0];const q='A or an? Drag it in!';
    return{key:'aan'+w+L,q,say:q,word2:w,drop:true,cls:'cards',vis:`<div style="width:100%">${aanHTML(w,e,L==6?0:1,ans)}${L==6?vstrip():''}</div>`,fill:aanFill(w),yay:`${cap(ans)} ${w}!`,ch:['a','an'].map(v=>({v,h:`<b class="acard">${v}</b>`,say:v})),ans,
-    hint:`${cap(w)} starts with ${F}. Is ${F} a vowel? Vowels get an.`,hintFx(){const f=document.querySelector('.phrase .f1');if(f){f.classList.remove('flash');void f.getBoundingClientRect();f.classList.add('flash')}},
-    demo:isV(F)?`${cap(w)} starts with ${F}. That is a vowel, so we say an ${w}.`:`${cap(w)} starts with ${F}. That is not a vowel, so we say a ${w}.`}}
+    hint:`${cap(w)} starts with {${F}}. Is {${F}} a vowel? Vowels get an.`,hintFx(){const f=document.querySelector('.phrase .f1');if(f){f.classList.remove('flash');void f.getBoundingClientRect();f.classList.add('flash')}},
+    demo:isV(F)?`${cap(w)} starts with {${F}}. That is a vowel, so we say an ${w}.`:`${cap(w)} starts with {${F}}. That is not a vowel, so we say a ${w}.`}}
   const w=fresh('cvc',CVCL);const n=[2,3,5,5][L-8];const vs=n==5?['a','e','i','o','u']:shuffle([w.v,...sample('aeiou'.replace(w.v,'').split(''),n-1)]);const help=L<10;const hide=L==11;
   const q=hide?'Listen! Which stone goes in the middle?':'Which stone goes in the middle?';
   return{key:'cvc'+w.w+L,q,say:q,word2:w.w,drop:true,cls:'stones',vis:mkwHTML2(w,hide),fill:mkwFill2(w),yay:`${cap(w.w)}! ${WSND[w.w]||''}`.trim(),ch:vs.map(v=>stone(v,help)),ans:w.v,
-   hint:`Say ${w.w} slowly. Listen to the middle sound.`,hintFx(){hlSay(vs)},demo:`${w.w}: the middle sound is ${w.v}, like ${VA[w.v][0]}.`,word:w.w}}},
+   hint:`Say ${w.w} slowly. Listen to the middle sound.`,hintFx(){hlSay(vs)},demo:`${cap(w.w)}. The middle sound is {${w.v}}, like ${VA[w.v][0]}.`,word:w.w}}},
 aan:{fam:'vowel',name:'A or an',lv:['first letter shown','plain words','listen only'],
  gen(L){const[w,e]=fresh('aan',AAN);const ans=isV(w[0])?'an':'a';const F=w[0].toUpperCase();
   const q=L==2?'Listen! A or an? Drag it in!':'A or an? Drag it in!';const sy=`Is it a ${w}, or an ${w}? Drag the right word in.`;
@@ -746,7 +770,7 @@ function jarHTML(inside,label=true){const lab=label?`<text class="jlab" x="100" 
  const mid=inside?(inside.startsWith('<svg')?inside.replace('<svg ','<svg x="78" y="40" width="44" height="44" class="popin" '):`<text x="100" y="74" text-anchor="middle" font-size="${inside.length>1?30:34}" font-weight="600" fill="#21343b" class="popin">${inside}</text>`):'<g id="slot" class="hole"><circle cx="100" cy="62" r="23" fill="rgba(255,255,255,.6)" stroke="#ef7b5b" stroke-width="3" stroke-dasharray="7 5"/></g>';
  return `<div class="build" id="build"><svg viewBox="0 0 200 130" role="img" aria-label="the vowel jar"><rect width="200" height="130" fill="#eaf6f3"/><rect y="120" width="200" height="10" fill="#cfe7df"/><rect x="64" y="10" width="72" height="13" rx="5" fill="#b07a4a"/><path d="M68 23h64v9c10 6 15 14 15 26v46c0 11-8 17-20 17H73c-12 0-20-6-20-17V58c0-12 5-20 15-26z" fill="rgba(170,215,235,.5)" stroke="#7fb8cf" stroke-width="3"/><rect x="60" y="92" width="80" height="24" rx="8" fill="#fff"/>${lab}${mid}</svg></div>`}
 function jarFill(x){const b=$('#build');if(!b)return;b.outerHTML=jarHTML(x);const n=$('#build');if(n){n.classList.add('done')}}
-function hlSay(list){list.forEach((v,i)=>setTimeout(()=>{if(!CUR)return;const j=CUR.ch.findIndex(c=>c.v===v);const b=document.querySelector(`.ch[data-i="${j}"]`);if(b){b.classList.add('hl');setTimeout(()=>b.classList.remove('hl'),1100)}say(`${v}, like ${VA[v][0]}.`,false)},i*1400))}
+function hlSay(list){list.forEach(v=>{say(`{${v}}, like ${VA[v][0]}.`,false,false,()=>{if(!CUR)return;const k=CUR.ch.findIndex(c=>c.v===v);const b=document.querySelector(`.ch[data-i="${k}"]`);if(b){b.classList.add('hl');setTimeout(()=>b.classList.remove('hl'),1100)}})})}
 const FAM_OLD={num:{name:'adding and numbers',skills:['add','count','sub','compare','pattern','shapes']},word:{name:'vowels and words',skills:['vowel','first','rhyme']},world:{name:'seasons and time',skills:['season','nextseason','daypart','days']}};
 const SECT=[
  {id:'add',name:'Adding',line:'Put two groups together and count them all.',skills:['add']},
@@ -769,7 +793,7 @@ const PICK_SAY=['Who shall we help today?','Some friends need a hand. Who will y
 const AWAY=['Find 3 things in your home that are round.','Count your fingers and toes. How many altogether?','Hop like a frog 5 times.','Find something that starts with the same letter as your name.','Look outside. What season does it look like?','Make a pattern with spoons and forks: spoon, fork, spoon…','Tell a grown-up which friend you helped today.','Find 2 things that are soft and 2 that are hard.','Stand on one foot and count to 10.','Draw the friend you helped.','Find something shaped like a triangle.','Line up 6 toys. Take 2 away. How many are left?','Say 3 words that rhyme with cat.','Find something blue, then something smaller than your hand.','What day is it today? What day is tomorrow?'];
 
 /* ---------- screens ---------- */
-function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));window.scrollTo(0,0);if(id==='grown')renderGrown();if(['start','grown','privacy'].includes(id))try{hush()}catch(e){}}
+function show(id){if(typeof hush==='function'&&id!=='play'&&id!=='done')hush();document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));window.scrollTo(0,0);if(id==='grown')renderGrown();if(['start','grown','privacy'].includes(id))try{hush()}catch(e){}}
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)show(g.dataset.go)});
 $('#heroArt').innerHTML=`<svg viewBox="0 0 360 250" aria-hidden="true"><defs><linearGradient id="hs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe8f5"/><stop offset="1" stop-color="#eaf8f4"/></linearGradient></defs><rect width="360" height="250" rx="28" fill="url(#hs)"/><circle class="sunp" cx="300" cy="50" r="22" fill="#f6c453"/>${cloud(50,46)}${cloud(200,30,.8)}<path d="M0 170q90-10 180 0t180 0v80H0z" fill="#4aa9c9"/><path d="M60 178q120-80 240 0z" fill="#f1d39b"/><path d="M110 160q60-60 140 0z" fill="#7cbf6e"/><path d="M170 120v-46" stroke="#7a5233" stroke-width="6"/><g class="sway"><path d="M170 76q-30-14-46 4M170 76q30-16 48 2M170 76q-18-24-34-22M170 76q20-24 38-20" stroke="#4f9a5a" stroke-width="10" fill="none" stroke-linecap="round"/></g>${em(120,150,'🦦',26,'bob2')}${em(232,148,'🦉',24,'bob2')}${em(270,172,'🦀',20,'bob2')}<g class="drift" style="animation-duration:9s">${em(60,90,'🐦',14)}${em(80,80,'🐦',11)}</g><g transform="translate(140 108) scale(.62)">${pebble('cheer')}</g><path class="wv" d="M0 200q30-6 60 0t60 0 60 0 60 0 60 0 60 0 60 0 60 0" stroke="#8fd3e8" stroke-width="3" fill="none"/></svg>`;
 
@@ -833,24 +857,24 @@ function nextQ(skip){if(!$('#play').classList.contains('on')||LES)return;const i
  const vis=$('#vis');vis.style.display=g.noVis?'none':'flex';vis.innerHTML=g.vis||'';
  document.querySelectorAll('.fly').forEach(x=>x.remove());BD=null;
  $('#choices').className='choices'+(g.drop?' drop':'')+(g.necklace?' beads':'')+(g.cls?' '+g.cls:'')+(g.ch.length>=5||(g.ch.length>=4&&id==='season')?' five':'');$('#choices').innerHTML=g.ch.map((c,i)=>`<button class="ch${c.wide?' wide':''}" data-i="${i}" aria-label="${esc(c.say||c.v)}">${c.h}</button>`).join('');
- if(g.after)g.after();say(g.say);if(g.word2)say(g.word2,false,true);countN=0}
+ prefetch([g.say,g.word2,g.yay,g.hint,g.demo]);if(g.after)g.after();say(g.say,false);if(g.word2)say(cap(g.word2)+'.',false,true);countN=0}
 let countN=0;
 function scatter(k,e){const f=$('#field');const W=f.clientWidth||300,H=f.clientHeight||190;const cols=Math.max(3,Math.round(Math.sqrt(k*W/H)+.5)),rows=Math.ceil(k/cols)+(k>6?1:0);const cells=shuffle(Array.from({length:cols*rows},(_,i)=>i)).slice(0,k);
  f.innerHTML=cells.map(c=>{const cx=(c%cols+.5)/cols,cy=(Math.floor(c/cols)+.5)/rows;const x=Math.min(92,Math.max(8,cx*100+R(-6,6)*(1/cols*3))),y=Math.min(86,Math.max(14,cy*100+R(-8,8)/rows*2));return `<span class="obj" data-tap="1" style="left:${x}%;top:${y}%;rotate:${R(-14,14)}deg">${e}</span>`}).join('')}
-$('#vis').addEventListener('click',e=>{if(!CUR)return;const hb=e.target.closest('.hear');if(hb){sfx.tap();say(CUR.word2||'',true,true);hb.classList.remove('ping');void hb.offsetWidth;hb.classList.add('ping');return}const o=e.target.closest('[data-tap]');if(o&&CUR.tapCount&&!o.classList.contains('gone')){if(o.classList.contains('c'))return;countN++;o.classList.add('c');o.dataset.n=countN;sfx.tap();say(String(countN));return}
+$('#vis').addEventListener('click',e=>{if(!CUR)return;const hb=e.target.closest('.hear');if(hb){sfx.tap();say(cap(CUR.word2||'')+'.',true,true);hb.classList.remove('ping');void hb.offsetWidth;hb.classList.add('ping');return}const o=e.target.closest('[data-tap]');if(o&&CUR.tapCount&&!o.classList.contains('gone')){if(o.classList.contains('c'))return;countN++;o.classList.add('c');o.dataset.n=countN;sfx.tap();say(String(countN));return}
  const g=e.target.closest('.gpick');if(g)answer(g.dataset.g,g)});
 $('#choices').addEventListener('click',e=>{const b=e.target.closest('.ch');if(!b||!CUR||CUR.drop)return;const c=CUR.ch[+b.dataset.i];if(c.say&&CUR.id!=='vowel')say(c.say,true,true);answer(c.v,b)});
-$('#sayBtn').onclick=()=>{if(CUR){say(CUR.say);if(CUR.word2)say(CUR.word2,false,true)}};
+$('#sayBtn').onclick=()=>{if(CUR){say(CUR.say);if(CUR.word2)say(cap(CUR.word2)+'.',false,true)}};
 function answer(v,el){if(CUR.busy)return;const dt=Date.now()-CUR.t0;const ok=String(v)===String(CUR.ans);
  if(ok){CUR.busy=true;el.classList.add('yes');$('#playPeb').innerHTML=pebble('cheer');$('#playPeb').classList.remove('hop');void $('#playPeb').offsetWidth;$('#playPeb').classList.add('hop');burst(el);sfx.yes();const first=CUR.tries===0;const msg=(CUR.yay?CUR.yay+' ':'')+(first?pick(PRAISE):pick(PRAISE_H));
-  record(first?'a':'h');QS.n++;if(first)QS.first++;$('#note').textContent=msg;say(msg);setTimeout(()=>{sfx.step();drawScene();const sl=pick(QUESTS[QS.q].step);say(sl,false)},700);
-  setTimeout(()=>{if(QS.n>=6){if(QS.fam==='vowel'&&!sk('vowels').done)return newRound();endQuest()}else nextQ()},2200);return}
+  record(first?'a':'h');QS.n++;if(first)QS.first++;$('#note').textContent=shown(msg);say(msg);setTimeout(()=>{sfx.step();drawScene();const sl=pick(QUESTS[QS.q].step);say(sl,false)},700);
+  setTimeout(()=>whenQuiet(()=>{if(QS.n>=6){if(QS.fam==='vowel'&&!sk('vowels').done)return newRound();endQuest()}else nextQ()}),1600);return}
  CUR.tries++;el.classList.remove('no');void el.offsetWidth;el.classList.add('no');sfx.no();$('#playPeb').classList.remove('tilt');void $('#playPeb').offsetWidth;$('#playPeb').classList.add('tilt');
  if(dt<1200&&!CUR.fast){CUR.fast=true;CUR.tries--;const m=pick(SLOW);$('#note').textContent=m;say(m)}
- else if(CUR.tries===1){const hm=pick(TRY)+' '+CUR.hint;$('#note').textContent=hm;say(hm);if(CUR.hintFx)setTimeout(CUR.hintFx,2500);if(CUR.id==='first'||CUR.id==='rhyme')setTimeout(()=>CUR&&CUR.ch.forEach(c=>say(c.say,false)),3200);if(CUR.tapCount)document.querySelectorAll('#vis [data-tap]:not(.gone)').forEach((o,i)=>setTimeout(()=>{o.style.transform='scale(1.25)';setTimeout(()=>o.style.transform='',250)},i*120))}
+ else if(CUR.tries===1){const hm=pick(TRY)+' '+CUR.hint;$('#note').textContent=shown(hm);say(hm);if(CUR.hintFx)setTimeout(CUR.hintFx,2500);if(CUR.id==='first'||CUR.id==='rhyme')setTimeout(()=>CUR&&CUR.ch.forEach(c=>say(c.say,false)),3200);if(CUR.tapCount)document.querySelectorAll('#vis [data-tap]:not(.gone)').forEach((o,i)=>setTimeout(()=>{o.style.transform='scale(1.25)';setTimeout(()=>o.style.transform='',250)},i*120))}
  if(CUR.tries>=2){CUR.busy=true;record('d');const C=CUR;$('#playPeb').innerHTML=pebble('happy');
   if(C.tapCount){document.querySelectorAll('#vis .c').forEach(o=>o.classList.remove('c'));const t=[...document.querySelectorAll('.ch')].find((b,i)=>String(C.ch[i].v)===String(C.ans));$('#note').textContent='Let’s count them together.';say(pick(DEMO)+' Let’s count them together.');setTimeout(()=>countAlong(C.id==='count'?'#vis .obj':'#vis .o:not(.gone)',()=>{if(t)t.classList.add('show');$('#note').textContent=C.demo;talk(C.demo,()=>setTimeout(nextQ,500))}),2200);C.t0=Date.now();return}
-  const d=pick(DEMO)+' '+CUR.demo;$('#note').textContent=d;say(d);
+  const d=pick(DEMO)+' '+CUR.demo;$('#note').textContent=shown(d);say(d);
   const t=CUR.group?document.querySelector(`.gpick[data-g="${CUR.ans}"]`):[...document.querySelectorAll('.ch')].find((b,i)=>String(CUR.ch[i].v)===String(CUR.ans));if(t)t.classList.add('show');setTimeout(nextQ,4200)}
  CUR.t0=Date.now()}
 function burst(el,n=12,chars=['✨','⭐','💛','🌟']){if(!el)return;const r=el.getBoundingClientRect();for(let i=0;i<n;i++){const s=document.createElement('span');s.className='spark';s.textContent=pick(chars);const a=Math.random()*Math.PI*2,d=60+Math.random()*70;s.style.left=r.left+r.width/2+'px';s.style.top=r.top+r.height/2+'px';s.style.setProperty('--dx',Math.cos(a)*d+'px');s.style.setProperty('--dy',Math.sin(a)*d-30+'px');s.style.animationDelay=Math.random()*.15+'s';document.body.appendChild(s);setTimeout(()=>s.remove(),1300)}}
@@ -1000,23 +1024,23 @@ const LESSON={
   const row=(list,v)=>`<div class="lrow">${list.map(([w,e])=>`<div>${e}<small>${v?`<b style="color:${VCOL[v]}">${w[0]}</b>${w.slice(1)}`:w}</small></div>`).join('')}</div>`;
   const five=()=>`<div class="lrow">${'aeiou'.split('').map(v=>`<div><b style="font-size:34px;color:${VCOL[v]}">${v}</b><span style="display:block;font-size:26px">${VA[v][1]}</span></div>`).join('')}</div>`;
   const T={
-   A:[n=>{V(kl('a'));talk('This is a. A is for apple.',n)},n=>{V(row(STARTW.a,'a'));talk('Apple, ant, axe. They all start with a.',n)},
-      n=>{V(startHTML('apple','🍎'));talk('Watch. A goes at the start.',()=>{startFill('🍎')('a');sfx.yes();talk('A, apple!',n)})}],
-   E:[n=>{V(kl('e'));talk('New letter! This is e. E is for egg.',n)},n=>{V(row(STARTW.e,'e'));talk('Egg, elephant. They start with e.',n)},
-      n=>{V(`<div class="lrow"><div>🍎<small><b style="color:${VCOL.a}">a</b>pple</small></div><div>🥚<small><b style="color:${VCOL.e}">e</b>gg</small></div></div>`);talk('Now you know a and e. Listen for the first sound.',n)}],
-   IO:[n=>{V(kl('i'));talk('This is i. I is for igloo.',n)},n=>{V(kl('o'));talk('This is o. O is for octopus.',n)},n=>{V(row(STARTW.o,'o'));talk('Octopus, otter, ox. They start with o.',n)}],
-   U:[n=>{V(kl('u'));talk('This is u. U is for umbrella.',n)},n=>{V(five());talk('Now you know five letters. Let’s say them.',n)},
-      ...'aeiou'.split('').map((v,i)=>n=>{hl('#vis .lrow>div',i);talk(`${v}, like ${VA[v][0]}.`,n,900)}),n=>{hl('#vis .lrow>div',-1);talk('These five letters are called vowels!',n)}],
-   jar:[n=>{V(`<div style="width:100%">${jarHTML('')}</div>`);talk('This is Pebble’s vowel jar.',n)},n=>{const l=document.querySelector('#build .jlab');if(l)l.classList.add('flash');talk('Only vowels go in: a, e, i, o, u.',n)},
-      n=>{V(`<div class="lrow"><div style="font-size:34px;opacity:.6">b</div><div style="font-size:34px;opacity:.6">m</div><div style="font-size:34px;opacity:.6">t</div></div>`);talk('Other letters, like b, m and t, stay out.',n)},
-      n=>{V(`<div style="width:100%">${jarHTML('')}</div>`);talk('Watch. E is a vowel.',()=>{jarFill('e');sfx.yes();talk('In it goes!',n)})}],
+   A:[n=>{V(kl('a'));talk('This is {a}. {a} is for apple.',n)},n=>{V(row(STARTW.a,'a'));talk('Apple, ant, axe. They all start with {a}.',n)},
+      n=>{V(startHTML('apple','🍎'));talk('Watch. {a} goes at the start.',()=>{startFill('🍎')('a');sfx.yes();talk('{a}, apple!',n)})}],
+   E:[n=>{V(kl('e'));talk('New letter! This is {e}. {e} is for egg.',n)},n=>{V(row(STARTW.e,'e'));talk('Egg, elephant. They start with {e}.',n)},
+      n=>{V(`<div class="lrow"><div>🍎<small><b style="color:${VCOL.a}">a</b>pple</small></div><div>🥚<small><b style="color:${VCOL.e}">e</b>gg</small></div></div>`);talk('Now you know {a} and {e}. Listen for the first sound.',n)}],
+   IO:[n=>{V(kl('i'));talk('This is {i}. {i} is for igloo.',n)},n=>{V(kl('o'));talk('This is {o}. {o} is for octopus.',n)},n=>{V(row(STARTW.o,'o'));talk('Octopus, otter, ox. They start with {o}.',n)}],
+   U:[n=>{V(kl('u'));talk('This is {u}. {u} is for umbrella.',n)},n=>{V(five());talk('Now you know five letters. Let’s say them.',n)},
+      ...'aeiou'.split('').map((v,i)=>n=>{hl('#vis .lrow>div',i);talk(`{${v}}, like ${VA[v][0]}.`,n,900)}),n=>{hl('#vis .lrow>div',-1);talk('These five letters are called vowels!',n)}],
+   jar:[n=>{V(`<div style="width:100%">${jarHTML('')}</div>`);talk('This is Pebble’s vowel jar.',n)},n=>{const l=document.querySelector('#build .jlab');if(l)l.classList.add('flash');talk('Only vowels go in: {a}, {e}, {i}, {o}, {u}.',n)},
+      n=>{V(`<div class="lrow"><div style="font-size:34px;opacity:.6">b</div><div style="font-size:34px;opacity:.6">m</div><div style="font-size:34px;opacity:.6">t</div></div>`);talk('Other letters, like {b}, {m} and {t}, stay out.',n)},
+      n=>{V(`<div style="width:100%">${jarHTML('')}</div>`);talk('Watch. {e} is a vowel.',()=>{jarFill('e');sfx.yes();talk('In it goes!',n)})}],
    aan:[n=>{V(`<div class="lrow"><div>⚽<small>a ball</small></div><div>🐶<small>a dog</small></div><div>🐱<small>a cat</small></div></div>`);talk('We say a before most words. A ball, a dog, a cat.',n)},
       n=>{V(`<div class="lrow"><div>🍎<small>an <b style="color:${VCOL.a}">a</b>pple</small></div><div>🥚<small>an <b style="color:${VCOL.e}">e</b>gg</small></div><div>🐘<small>an <b style="color:${VCOL.e}">e</b>lephant</small></div></div>`);talk('If a word starts with a vowel, we say an. An apple, an egg, an elephant.',n)},
-      n=>{V(`<div style="width:100%">${aanHTML('apple','🍎',0,'an')}${vstrip()}</div>`);talk('Apple starts with a. A is a vowel. So…',()=>{aanFill('apple')('an');sfx.yes();talk('An apple!',n)})}],
+      n=>{V(`<div style="width:100%">${aanHTML('apple','🍎',0,'an')}${vstrip()}</div>`);talk('Apple starts with {a}. {a} is a vowel. So…',()=>{aanFill('apple')('an');sfx.yes();talk('An apple!',n)})}],
    make:[n=>{V(mkwHTML2({w:'cat',e:'🐱',v:'a'},false));talk('Every little word has a vowel in the middle.',n)},
-      n=>{talk('Say it slowly. C… a… t. The middle sound is a.',()=>{mkwFill2({w:'cat',e:'🐱'})('a');sfx.yes();talk('Cat! Meow!',n)})}],
-   listen:[n=>{V(mkwHTML2({w:'dog',e:'🐶',v:'o'},true));talk('Now there is no picture. Tap the speaker to hear the word.',()=>{say('dog',false);setTimeout(n,1300)})},
-      n=>{talk('Dog. D… o… g. The middle sound is o, like octopus.',()=>{mkwFill2({w:'dog',e:'🐶'})('o');sfx.yes();talk('Dog! Woof woof!',n)})}]};
+      n=>{talk('Say it slowly. {c}… {a}… {t}. The middle sound is {a}.',()=>{mkwFill2({w:'cat',e:'🐱'})('a');sfx.yes();talk('Cat! Meow!',n)})}],
+   listen:[n=>{V(mkwHTML2({w:'dog',e:'🐶',v:'o'},true));talk('Now there is no picture. Tap the speaker to hear the word.',()=>{say('Dog.',false,true);setTimeout(n,1300)})},
+      n=>{talk('Dog. {d}… {o}… {g}. The middle sound is {o}, like octopus.',()=>{mkwFill2({w:'dog',e:'🐶'})('o');sfx.yes();talk('Dog! Woof woof!',n)})}]};
   return T[k]},
  aan(){return[
   n=>{V(`<div class="lrow"><div>⚽<small>a ball</small></div><div>🐶<small>a dog</small></div><div>🐱<small>a cat</small></div></div>`);talk('We say A before most words: a ball, a dog, a cat.',n)},
@@ -1051,7 +1075,7 @@ function shapeTour(){const L=sk('shapes').lv;const ks=L==0?['circle','square','t
 function shapeShow(k,col,n){const pts=SPTS[k];
  V(`<div style="text-align:center;width:100%"><svg id="sp" viewBox="-8 -8 86 72" style="width:min(50vw,190px,24vh);height:auto;overflow:visible;cursor:pointer">${SHAPES[k].s(col)}${pts?pts.map((p,i)=>`<g class="spt" data-i="${i}"><circle class="ring" cx="${p[0]}" cy="${p[1]}" r="5" fill="#fff" stroke="#21343b" stroke-width="1.5"/><text x="${p[0]}" y="${p[1]+.3}" font-size="6" text-anchor="middle" dominant-baseline="central" font-family="Fredoka,sans-serif" font-weight="600" fill="#21343b"></text></g>`).join(''):''}</svg><div class="word" style="font-size:30px;letter-spacing:1px">${k}</div></div>`);
  let done=false;const next=()=>{if(done||!LES)return;done=true;setTimeout(n,250)};const sv=$('#sp');if(sv){sv.classList.add('popin');sv.addEventListener('click',next)}
- const line=pts?`This is a ${k}. It has ${SHAPES[k].d}.`:`This is a ${k}. It ${SHAPES[k].h.replace(/^is /,'is ').replace(/^(looks|has)/,'$1')}.`;
+ const art=/^[aeiou]/.test(k)?'an':'a';const line=pts?`This is ${art} ${k}. It has ${SHAPES[k].d}.`:`This is ${art} ${k}. It ${SHAPES[k].h.replace(/^is /,'is ').replace(/^(looks|has)/,'$1')}.`;
  talk(line,()=>setTimeout(next,350));
  if(pts){let c=0;const gs=[...document.querySelectorAll('#sp .spt')];const step=()=>{if(!LES||done)return;const g=gs[c];if(!g)return;g.classList.add('on');c++;g.querySelector('text').textContent=c;sfx.tap();burst(g,4,['✨']);if(c<pts.length)setTimeout(step,380)};setTimeout(step,700)}
  else setTimeout(()=>{const s2=$('#sp');if(s2&&!done){s2.classList.add(k==='circle'?'roll':'beat');sfx.step()}},700)}
