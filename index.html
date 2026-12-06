@@ -175,6 +175,22 @@ html.calm *,html.calm *::before,html.calm *::after{animation:none!important;tran
 @keyframes holep{50%{opacity:.35}}
 .popin{transform-box:fill-box;transform-origin:center;animation:pop .5s}
 .fly small{display:none}
+.aan,.mkw{text-align:center;width:100%}
+.pic{display:inline-block;transition:opacity .3s,filter .3s}
+.pic.ghost{opacity:.28;filter:grayscale(1)}
+.pic.alive{animation:alive .8s ease-in-out 2}
+@keyframes alive{30%{transform:translateY(-14px) scale(1.15) rotate(-6deg)}60%{transform:translateY(0) rotate(5deg)}}
+.pic .qm{display:inline-grid;place-items:center;width:1.2em;height:1.2em;border-radius:18px;background:var(--bg);color:var(--coral);font-weight:600}
+.phrase{font-size:40px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+.aslot{display:inline-grid;place-items:center;min-width:74px;height:58px;border:3px dashed var(--coral);border-radius:14px;color:var(--coral);animation:slotp 1.2s ease-in-out infinite}
+.aslot.filled{border:3px solid var(--sun);background:#fff8ee;animation:pop .5s}
+.vslot{display:inline-grid;place-items:center;width:1em;height:1.1em;border:3px dashed var(--coral);border-radius:50%;vertical-align:middle;margin:0 6px;color:var(--coral);letter-spacing:0;line-height:1;padding-bottom:.14em;box-sizing:border-box;animation:slotp 1.2s ease-in-out infinite}
+.vslot.filled{border:3px solid var(--sun);background:#fff8ee;animation:pop .5s}
+.f1{font-weight:600}.f1.on{color:var(--coral)}.f1.flash{color:var(--coral);display:inline-block;animation:pop .5s 3}
+.acard{font-size:34px;font-weight:600;padding:0 10px}
+.choices.cards .ch{min-width:92px}
+.choices.stones .ch{border-radius:48% 52% 45% 55%/55% 50% 50% 45%;background:#ece6da;min-width:70px;min-height:70px}
+.st{font-size:36px;font-weight:600;line-height:1}
 @media (max-width:390px){.choices.drop:not(.beads) .ch .em{font-size:34px}.choices.drop.five{gap:5px}.choices.drop.five .ch{min-width:52px;padding:5px}}
 .build .fall{animation:fall 1.6s linear infinite;transform-box:fill-box}
 .build .rain{animation-duration:.9s}
@@ -619,10 +635,17 @@ shapes:{fam:'num',name:'Shapes',lv:['basic shapes','more shapes','counting corne
 vowelfind:{fam:'vowel',name:'Vowel letters',lv:['with pictures','with pictures','letters only'],
  gen(L){const v=fresh('vf',['a','e','i','o','u']);const pic=Math.random()<.5;const q=pic?`${cap(VA[v][0])} starts with which vowel?`:pick([`Find the letter ${v.toUpperCase()}.`,`Which one is ${v.toUpperCase()}?`,`Tap the vowel ${v.toUpperCase()}.`]);
   return{key:'vf'+v+pic,q,say:q,vis:pic?`<div style="text-align:center"><div class="big">${VA[v][1]}</div><div class="word" style="font-size:30px;letter-spacing:1px">${VA[v][0]}</div></div>`:`<div class="letter">${v.toUpperCase()}</div>`,ch:['a','e','i','o','u'].map(x=>({v:x,h:L<2?`${x}<small style="font-size:20px">${VA[x][1]}</small>`:x,say:x})),ans:v,hint:`${v.toUpperCase()} sounds like the start of ${VA[v][0]}.`,demo:`This is ${v.toUpperCase()}, like ${VA[v][0]}.`}}},
-vowel:{fam:'word',name:'Making words',lv:['3 choices','all 5 vowels','listen first'],
- gen(L){const w=fresh('cvc',CVCL);const vs=L==0?shuffle([w.v,...sample('aeiou'.replace(w.v,'').split(''),2)]):['a','e','i','o','u'];const gap=w.w[0]+'<u>?</u>'+w.w[2];
-  const q=pick([`Which letter is missing from ${w.w}?`,`Can you finish the word ${w.w}?`,`Listen: ${w.w}. Which letter goes in the middle?`]);
-  return{key:'cvc'+w.w,q:L==2?'Listen carefully. Which letter goes in the middle?':q,say:q,vis:`<div style="text-align:center"><div class="big" id="pic" style="${L==2?'visibility:hidden':''}">${w.e}</div><div class="word">${gap}</div></div>`,ch:vs.map(v=>({v,h:L<2?`${v}<small style="font-size:20px">${VA[v][1]}</small>`:v,say:v})),ans:w.v,hint:'Listen to the middle of the word. Each letter sounds like the start of its picture.',hintFx(){const p=$('#pic');if(p)p.style.visibility='visible';say(w.w+'.',false);vs.forEach(v=>say(`${v}, like ${VA[v][0]}.`,false))},demo:`${w.w}: the middle sounds like the start of ${VA[w.v][0]}. So it is ${w.v}.`,word:w.w}}},
+aan:{fam:'vowel',name:'A or an',lv:['first letter shown','plain words','listen only'],
+ gen(L){const[w,e]=fresh('aan',AAN);const ans=isV(w[0])?'an':'a';const F=w[0].toUpperCase();
+  const q=L==2?'Listen! A or an? Drag it in!':'A or an? Drag it in!';const sy=`Is it a ${w}, or an ${w}? Drag the right word in.`;
+  return{key:'aan'+w,q,say:L==2?`Listen: ${w}. Is it a ${w}, or an ${w}? Drag the right word in.`:sy,drop:true,cls:'cards',vis:aanHTML(w,e,L,ans),fill:aanFill(w),yay:`${cap(ans)} ${w}!`,ch:['a','an'].map(v=>({v,h:`<b class="acard">${v}</b>`,say:v})),ans,
+   hint:`${cap(w)} starts with ${F}. Is ${F} a vowel — A, E, I, O or U? Vowels get AN.`,hintFx(){const f=document.querySelector('.phrase .f1');if(f){f.classList.remove('flash');void f.offsetWidth;f.classList.add('flash')}else{const sl=$('#slot');if(sl)sl.insertAdjacentHTML('afterend',`<span class="aw"><b class="f1 flash">${w[0]}</b>${w.slice(1)}</span>`)}},
+   demo:isV(w[0])?`${cap(w)} starts with the vowel ${F}, so we say an ${w}.`:`${cap(w)} starts with ${F}. That is not a vowel, so we say a ${w}.`}}},
+vowel:{fam:'word',name:'Making words',lv:['3 stones','all 5 stones','listen first'],
+ gen(L){const w=fresh('cvc',CVCL);const vs=L==0?shuffle([w.v,...sample('aeiou'.replace(w.v,'').split(''),2)]):['a','e','i','o','u'];
+  const q=L==2?'Listen! Which stone makes the word?':`Drag a stone to make ${w.w}!`;const sy=L==2?`Listen: ${w.w}. Which vowel stone makes ${w.w}?`:`Can you make the word ${w.w}? Drag the right vowel stone into the gap.`;
+  return{key:'cvc'+w.w,q,say:sy,drop:true,cls:'stones',vis:mkwHTML(w,L),fill:mkwFill(w),yay:`${cap(w.w)}! ${WSND[w.w]||''}`.trim(),ch:vs.map(v=>({v,h:`<span class="st">${v}</span>${L<2?`<small>${VA[v][1]}</small>`:''}`,say:v})),ans:w.v,
+   hint:'Listen to the middle of the word. Each stone sounds like the start of its picture.',hintFx(){const p=$('#pic');if(p&&p.querySelector('.qm')){p.innerHTML=w.e;p.classList.add('ghost')}say(w.w+'.',false);vs.forEach(v=>say(`${v}, like ${VA[v][0]}.`,false))},demo:`${w.w}: the middle sounds like the start of ${VA[w.v][0]}. So it is ${w.v}.`,word:w.w}}},
 first:{fam:'word',name:'First letters',lv:['3 pictures','4 pictures','no word labels'],
  gen(L){const w=fresh('fl',WORDS);const L0=w[0][0];const others=sample(WORDS.filter(x=>x[0][0]!==L0),L?3:2);const q=pick([`Which picture starts with the letter ${L0.toUpperCase()}?`,`Find the one that begins with ${L0.toUpperCase()}.`]);
   return{key:'fl'+w[0],q,say:q,vis:`<div class="letter">${L0.toUpperCase()}${L0}</div>`,ch:shuffle([w,...others]).map(x=>({v:x[0],h:`<span class="em">${x[1]}</span><small>${L<2?x[0]:''}</small>`,say:x[0]})),ans:w[0],hint:'Say each picture’s name. Listen to the very first sound.',demo:`${cap(w[0])} starts with ${L0.toUpperCase()}.`}}},
@@ -649,15 +672,24 @@ days:{fam:'world',name:'Days of the week',lv:['day after','day after','day befor
   return{key:'dy'+i+before,q,say:q+' Is it '+opts.join(', or ')+'?',vis:`<div class="word" style="font-size:34px;letter-spacing:1px">${DAYS[i]}</div>`,ch:opts.map(v=>({v,h:v,say:v,wide:true})),ans,hint:'Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday.',demo:before?`${ans} comes before ${DAYS[i]}.`:`After ${DAYS[i]} comes ${ans}.`}}}
 };
 const VA={a:['apple','🍎'],e:['egg','🥚'],i:['insect','🐞'],o:['octopus','🐙'],u:['umbrella','☂️']};
+/* ---------- VOWELS: a / an cards, and vowel stones that bring words to life ---------- */
+const AAN=[['apple','🍎'],['ant','🐜'],['egg','🥚'],['elephant','🐘'],['owl','🦉'],['orange','🍊'],['octopus','🐙'],['umbrella','☂️'],['ice cream','🍦'],['insect','🐞'],
+ ['ball','⚽'],['bee','🐝'],['cat','🐱'],['dog','🐶'],['fish','🐟'],['kite','🪁'],['lion','🦁'],['moon','🌙'],['pig','🐷'],['tiger','🐯'],['zebra','🦓'],['banana','🍌'],['hat','🎩'],['duck','🦆']];
+const isV=c=>'aeiou'.includes(c);
+function aanHTML(w,e,L,ans){const word=L==2?'':`<span class="aw"><b class="f1${L==0?' on':''}">${w[0]}</b>${w.slice(1)}</span>`;return `<div class="aan"><div class="big pic" id="pic">${e}</div><div class="phrase"><span class="aslot" id="slot"></span>${word}</div></div>`}
+function aanFill(w){return v=>{const sl=$('#slot');if(!sl)return;sl.textContent=v;sl.classList.add('filled');const aw=document.querySelector('.phrase .aw');if(!aw)sl.insertAdjacentHTML('afterend',`<span class="aw popin">${w}</span>`);const p=$('#pic');if(p){p.classList.remove('alive');void p.offsetWidth;p.classList.add('alive')}}}
+const WSND={cat:'Meow!',bat:'Flap flap!',ram:'Baa!',van:'Vroom!',pan:'Sizzle!',hen:'Cluck cluck!',pig:'Oink oink!',dog:'Woof woof!',fox:'Yip yip!',bus:'Beep beep!',bug:'Wiggle wiggle!',nut:'Crunch!',tub:'Splash!',sun:'So warm!',bed:'Time to sleep!',web:'A spider lives here!',six:'One, two, three, four, five, six!',ten:'Ten!',map:'Let’s go exploring!',cup:'Sip sip!',box:'What is inside?',log:'Thump!',hat:'What a nice hat!',mug:'Hot cocoa!',net:'Catch!',bin:'Tidy up!'};
+function mkwHTML(w,L){return `<div class="mkw"><div class="big pic${L==2?'':' ghost'}" id="pic">${L==2?'<span class="qm">?</span>':w.e}</div><div class="word">${w.w[0]}<span class="vslot" id="slot"></span>${w.w[2]}</div></div>`}
+function mkwFill(w){return v=>{const sl=$('#slot');if(!sl)return;sl.textContent=v;sl.classList.add('filled');const p=$('#pic');if(p){p.innerHTML=w.e;p.classList.remove('ghost','alive');void p.offsetWidth;p.classList.add('alive')}}}
 const FAM_OLD={num:{name:'adding and numbers',skills:['add','count','sub','compare','pattern','shapes']},word:{name:'vowels and words',skills:['vowel','first','rhyme']},world:{name:'seasons and time',skills:['season','nextseason','daypart','days']}};
 const SECT=[
  {id:'add',name:'Adding',line:'Put two groups together and count them all.',skills:['add']},
  {id:'pattern',name:'Patterns',line:'Red, green, red, green… what comes next?',skills:['pattern']},
  {id:'shapes',name:'Shapes',line:'Find the circle, the star or the triangle.',skills:['shapes']},
  {id:'season',name:'Seasons',get line(){return `${SEASONS.slice(0,-1).map(cap).join(', ')} and ${cap(SEASONS.at(-1))}.`},skills:['season']},
- {id:'vowel',name:'Vowels',line:'Learn A, E, I, O, U — then make words.',skills:['vowelfind','vowel']}];
+ {id:'vowel',name:'Vowels',line:'Learn A, E, I, O, U, then a or an, then make words.',skills:['vowelfind','aan','vowel']}];
 const FAM=Object.fromEntries(SECT.map(x=>[x.id,{name:x.name,skills:x.skills}]));
-const GROUPS=[['Adding',['add','count']],['Patterns',['pattern']],['Shapes',['shapes']],['Seasons',['season']],['Vowels',['vowelfind','vowel']]];
+const GROUPS=[['Adding',['add','count']],['Patterns',['pattern']],['Shapes',['shapes']],['Seasons',['season']],['Vowels',['vowelfind','aan','vowel']]];
 const sk=id=>S.skills[id]=S.skills[id]||{lv:0,streak:0,demos:0,hist:[]};
 function unlocked(id){if(id==='sub')return sk('add').lv>=1||sk('count').lv>=1;if(id==='days')return sk('nextseason').lv>=1||sk('season').hist.length>=6;if(id==='nextseason')return sk('season').hist.length>=3;return true}
 
@@ -697,7 +729,7 @@ function startSection(id){const q=fresh('qq',Object.keys(QUESTS));const f=fresh(
 let QS=null,CUR=null;
 function startQuest(c){QS={...c,n:0,first:0,asked:0,lastSk:[]};show('play');$('#playPeb').innerHTML=pebble('happy');drawScene();const intro=`${FAM[c.fam].name}! ${c.f.n.split(' ')[0]} ${c.line}. Each right answer helps.`;$('#prompt').textContent=intro;say(intro);setTimeout(nextQ,2800)}
 function drawScene(d){$('#scene').innerHTML=sceneSVG(QS.q,QS.n,d,QS.f)+`<div class="who"><i>${QS.f.e}</i>${esc(QS.f.n.split(' ')[0])}</div><div class="steps">${Array.from({length:6},(_,i)=>`<i class="${i<QS.n?'f':''}"></i>`).join('')}</div>`}
-function chooseSkill(){if(QS.fam==='vowel')return QS.n<3?'vowelfind':'vowel';if(FAM[QS.fam].skills.length===1)return FAM[QS.fam].skills[0];const ids=FAM[QS.fam].skills.filter(unlocked);const un=ids.filter(id=>!sk(id).seen);if(un.length&&QS.lastSk.length===0)return un[0];const last=QS.lastSk.slice(-2);let pool=ids.filter(id=>!(last.length==2&&last[0]===id&&last[1]===id));
+function chooseSkill(){if(QS.fam==='vowel')return QS.n<2?'vowelfind':QS.n<4?'aan':'vowel';if(FAM[QS.fam].skills.length===1)return FAM[QS.fam].skills[0];const ids=FAM[QS.fam].skills.filter(unlocked);const un=ids.filter(id=>!sk(id).seen);if(un.length&&QS.lastSk.length===0)return un[0];const last=QS.lastSk.slice(-2);let pool=ids.filter(id=>!(last.length==2&&last[0]===id&&last[1]===id));
  const w=pool.map(id=>{const h=sk(id).hist.slice(-8);const r=h.length?h.filter(x=>x==='a').length/h.length:0;return 1+(h.length<3?1.5:0)+(1-r)*1.5-(QS.lastSk.at(-1)===id?.8:0)});let t=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<pool.length;i++){t-=w[i];if(t<=0)return pool[i]}return pool[0]}
 function neckHTML(seq){const n=seq.length+1;const s=Math.max(24,Math.min(44,Math.floor(330/n)-3));const y=i=>Math.round(s*.9*(1-Math.pow(2*i/(n-1)-1,2)));
  return `<div class="neck" style="--s:${s}px"><svg class="str" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M2 2 Q50 46 98 2" stroke="#b07a4a" stroke-width="1.4" fill="none" vector-effect="non-scaling-stroke" style="stroke-width:3px"/></svg><div class="beads">${seq.map((x,i)=>`<span class="bd" style="--i:${i};margin-top:${y(i)}px">${x}</span>`).join('')}<span class="bd slot" id="slot" style="--i:${n-1};margin-top:${y(n-1)}px"></span></div></div>`}
@@ -728,7 +760,7 @@ function nextQ(skip){if(!$('#play').classList.contains('on')||LES)return;const i
  $('#prompt').textContent=g.q;$('#playPeb').innerHTML=pebble('think');$('#note').textContent='';
  const vis=$('#vis');vis.style.display=g.noVis?'none':'flex';vis.innerHTML=g.vis||'';
  document.querySelectorAll('.fly').forEach(x=>x.remove());BD=null;
- $('#choices').className='choices'+(g.drop?' drop':'')+(g.necklace?' beads':'')+(g.ch.length>=5||(g.ch.length>=4&&id==='season')?' five':'');$('#choices').innerHTML=g.ch.map((c,i)=>`<button class="ch${c.wide?' wide':''}" data-i="${i}" aria-label="${esc(c.say||c.v)}">${c.h}</button>`).join('');
+ $('#choices').className='choices'+(g.drop?' drop':'')+(g.necklace?' beads':'')+(g.cls?' '+g.cls:'')+(g.ch.length>=5||(g.ch.length>=4&&id==='season')?' five':'');$('#choices').innerHTML=g.ch.map((c,i)=>`<button class="ch${c.wide?' wide':''}" data-i="${i}" aria-label="${esc(c.say||c.v)}">${c.h}</button>`).join('');
  if(g.after)g.after();say(g.say);countN=0}
 let countN=0;
 function scatter(k,e){const f=$('#field');const W=f.clientWidth||300,H=f.clientHeight||190;const cols=Math.max(3,Math.round(Math.sqrt(k*W/H)+.5)),rows=Math.ceil(k/cols)+(k>6?1:0);const cells=shuffle(Array.from({length:cols*rows},(_,i)=>i)).slice(0,k);
@@ -739,7 +771,7 @@ $('#choices').addEventListener('click',e=>{const b=e.target.closest('.ch');if(!b
 $('#sayBtn').onclick=()=>{if(CUR)say(CUR.say)};
 function answer(v,el){if(CUR.busy)return;const dt=Date.now()-CUR.t0;const ok=String(v)===String(CUR.ans);
  if(ok){CUR.busy=true;el.classList.add('yes');$('#playPeb').innerHTML=pebble('cheer');$('#playPeb').classList.remove('hop');void $('#playPeb').offsetWidth;$('#playPeb').classList.add('hop');burst(el);sfx.yes();const first=CUR.tries===0;const msg=(CUR.yay?CUR.yay+' ':'')+(first?pick(PRAISE):pick(PRAISE_H));
-  record(first?'a':'h');QS.n++;if(first)QS.first++;$('#note').textContent=msg;say(msg);setTimeout(()=>{sfx.step();drawScene();const sl=(QS.fam==='vowel'&&QS.n===3)?'You know the vowels! Now let’s make words.':pick(QUESTS[QS.q].step);$('#prompt').textContent=sl;if(QS.fam==='vowel'&&QS.n===3)say(sl,false)},700);
+  record(first?'a':'h');QS.n++;if(first)QS.first++;$('#note').textContent=msg;say(msg);setTimeout(()=>{sfx.step();drawScene();const vm=QS.fam==='vowel'?{2:'You know the vowels! Now: a or an?',4:'Now let’s make words with vowel stones!'}[QS.n]:null;const sl=vm||pick(QUESTS[QS.q].step);$('#prompt').textContent=sl;if(vm)say(sl,false)},700);
   setTimeout(()=>QS.n>=6?endQuest():nextQ(),2200);return}
  CUR.tries++;el.classList.remove('no');void el.offsetWidth;el.classList.add('no');sfx.no();$('#playPeb').classList.remove('tilt');void $('#playPeb').offsetWidth;$('#playPeb').classList.add('tilt');
  if(dt<1200&&!CUR.fast){CUR.fast=true;CUR.tries--;const m=pick(SLOW);$('#note').textContent=m;say(m)}
@@ -891,9 +923,13 @@ const LESSON={
  vowelfind(){const vs=['a','e','i','o','u'];return[
   n=>{V(`<div class="lrow">${vs.map(v=>`<div>${v}<span style="display:block;font-size:30px">${VA[v][1]}</span><small>${VA[v][0]}</small></div>`).join('')}</div>`);talk('These five letters are called vowels: A, E, I, O, U.',n)},
   ...vs.map((v,i)=>n=>{hl('#vis .lrow>div',i);talk(`This is ${v.toUpperCase()}. It sounds like the start of ${VA[v][0]}.`,n)})]},
- vowel(){const w=pick(CVCL);return[
-  n=>{V(`<div class="word">c <u>?</u> t</div>`);talk('Now let’s make words! Every word needs a vowel in it.',n)},
-  n=>{V(`<div style="text-align:center"><div class="big">${w.e}</div><div class="word">${w.w[0]}<u>${w.w[1]}</u>${w.w[2]}</div></div>`);talk(`${w.w}. Listen to the middle. It sounds like the start of ${VA[w.v][0]}. So the middle letter is ${w.v.toUpperCase()}.`,n)}]},
+ aan(){return[
+  n=>{V(`<div class="lrow"><div>⚽<small>a ball</small></div><div>🐶<small>a dog</small></div><div>🐱<small>a cat</small></div></div>`);talk('We say A before most words: a ball, a dog, a cat.',n)},
+  n=>{V(`<div class="lrow"><div>🍎<small>an <b style="color:var(--coral)">a</b>pple</small></div><div>🥚<small>an <b style="color:var(--coral)">e</b>gg</small></div><div>🐘<small>an <b style="color:var(--coral)">e</b>lephant</small></div></div>`);talk('But when a word starts with a vowel, A, E, I, O or U, we say AN: an apple, an egg, an elephant.',n)},
+  n=>{V(aanHTML('apple','🍎',0,'an'));talk('Apple starts with A. A is a vowel, so…',()=>{aanFill('apple')('an');sfx.yes();talk('An apple! Now you drag a or an in.',n)})}]},
+ vowel(){const w={w:'cat',e:'🐱',v:'a'};return[
+  n=>{V(mkwHTML(w,0));talk('Every word needs a vowel. Drop a vowel stone into the gap to make a word.',n)},
+  n=>{mkwFill(w)('a');sfx.yes();talk('C, A, T. Cat! Meow! Now you make words with the stones.',n)}]},
  vowel_old(){const vs=['a','e','i','o','u'];const w=pick(CVCL);return[
   n=>{V(`<div class="lrow">${vs.map(v=>`<div>${v}<span style="display:block;font-size:30px">${VA[v][1]}</span><small>${VA[v][0]}</small></div>`).join('')}</div>`);talk('These five letters are called vowels. Each one makes a sound.',n)},
   ...vs.map((v,i)=>n=>{hl('#vis .lrow>div',i);talk(`This is ${v.toUpperCase()}. It sounds like the start of ${VA[v][0]}.`,n)}),
@@ -945,7 +981,7 @@ const holdStart=e=>{e.preventDefault();holdS=Date.now();clearInterval(holdT);hol
 const holdEnd=()=>{clearInterval(holdT);ring.style.strokeDashoffset=75.4};
 const hb=$('#holdBtn');hb.addEventListener('pointerdown',holdStart);['pointerup','pointerleave','pointercancel'].forEach(ev=>hb.addEventListener(ev,holdEnd));hb.addEventListener('contextmenu',e=>e.preventDefault());
 function status(id){const h=sk(id).hist.slice(-8);if(h.length<3)return['not','Not tried yet'];const r=h.filter(x=>x==='a').length/h.length;const d=h.filter(x=>x==='d').length/h.length;if(r>=.75&&h.length>=5)return['can','Can do'];if(d>=.5)return['not','Not yet'];return['lrn','Learning']}
-const TIPS={vowelfind:'Hunt for vowels on cereal boxes and signs: can your child find A, E, I, O and U?',count:'Count the stairs together as you walk up them.',add:'At snack time, put 3 grapes and 2 more on a plate. How many now?',sub:'Build a tower of 6 blocks and take 2 off. How many are left?',compare:'Make two piles of socks. Which pile has more? How do you know?',pattern:'Clap a pattern — clap, clap, stamp — and ask your child to carry it on.',shapes:'Go on a shape hunt: find a circle, a rectangle and a triangle at home.',vowel:'Say a word slowly, like “c-a-t”, and ask which sound is in the middle.',first:'Play “I spy” with first letters: I spy something beginning with B.',rhyme:'Take turns making up silly rhymes: cat, hat, splat…',get season(){return `Look outside together: which season is it — ${SEASONS.slice(0,-1).join(', ')} or ${SEASONS.at(-1)}? How can you tell?`},nextseason:'Name the five seasons in order on your fingers, then start again.',daypart:'At bedtime, talk about three things you did this morning, in the day and tonight.',days:'Say the days of the week together at breakfast. What day is tomorrow?'};
+const TIPS={aan:'Point at things at home and say them with a or an: a cup, an orange, an egg.',vowelfind:'Hunt for vowels on cereal boxes and signs: can your child find A, E, I, O and U?',count:'Count the stairs together as you walk up them.',add:'At snack time, put 3 grapes and 2 more on a plate. How many now?',sub:'Build a tower of 6 blocks and take 2 off. How many are left?',compare:'Make two piles of socks. Which pile has more? How do you know?',pattern:'Clap a pattern — clap, clap, stamp — and ask your child to carry it on.',shapes:'Go on a shape hunt: find a circle, a rectangle and a triangle at home.',vowel:'Say a word slowly, like “c-a-t”, and ask which sound is in the middle.',first:'Play “I spy” with first letters: I spy something beginning with B.',rhyme:'Take turns making up silly rhymes: cat, hat, splat…',get season(){return `Look outside together: which season is it — ${SEASONS.slice(0,-1).join(', ')} or ${SEASONS.at(-1)}? How can you tell?`},nextseason:'Name the five seasons in order on your fingers, then start again.',daypart:'At bedtime, talk about three things you did this morning, in the day and tonight.',days:'Say the days of the week together at breakfast. What day is tomorrow?'};
 function renderGrown(){const d=S.days[today()]||{sec:0,quests:0};const all=Object.values(S.days);const tot=all.reduce((a,b)=>a+(b.quests||0),0);const lg=S.log.slice(-50);const ft=lg.length?Math.round(lg.filter(x=>x.r==='a').length/lg.length*100):0;
  $('#kpis').innerHTML=`<div class="kpi"><b>${Math.round(d.sec/60)} min</b><span>played today</span></div><div class="kpi"><b>${tot}</b><span>friends helped in all</span></div><div class="kpi"><b>${lg.length?ft+'%':'–'}</b><span>right first try (last ${lg.length||0})</span></div>`;
  $('#skillList').innerHTML=GROUPS.map(([gn,ids])=>`<p style="margin-top:12px;font-weight:600;color:var(--ink)">${gn}</p>`+ids.map(id=>{const s=sk(id),[c,t]=status(id);return `<div class="sk"><div>${SK[id].name}${id==='count'?' (Feed the friends)':''}<small>Level: ${SK[id].lv[s.lv]}</small></div><span class="chip ${c}">${t}</span><div class="dots">${s.hist.slice(-12).map(x=>`<i class="${x}"></i>`).join('')}</div></div>`}).join('')).join('');
