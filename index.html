@@ -252,6 +252,7 @@ html.calm *,html.calm *::before,html.calm *::after{animation:none!important;tran
 .gpick{flex:1;max-width:48%;min-height:140px;border:3px solid transparent;cursor:pointer}
 .gpick.yes{border-color:var(--leaf)}.gpick.show{border-color:var(--sun)}
 .gpick.no{animation:wob .4s}
+.tip:empty{display:none}
 .note{min-height:26px;text-align:center;color:var(--soft);font-size:16px}
 .pop{animation:pop .5s}
 @keyframes pop{40%{transform:scale(1.12)}}
@@ -337,7 +338,7 @@ html.calm *,html.calm *::before,html.calm *::after{animation:none!important;tran
 <div class="row" style="justify-content:flex-start;margin:8px 0"><button class="btn ghost" id="testSnd">Test Pebble’s voice</button></div>
 <div class="tip" id="sndInfo"></div>
 <h3>Privacy</h3>
-<p>No account, no ads, no trackers and no outside code. Progress is kept only in this browser and you can clear it below. Pebble’s voice comes from your device’s own speech feature.</p>
+<p>No account, no ads, no trackers and no outside code. Progress is kept only in this browser and you can clear it below. Each visit starts fresh unless you turn on “Remember levels next time”. Pebble’s voice is recorded and comes with the game; if a line has no recording yet, your device’s own speech feature reads it.</p>
 <div class="row" style="justify-content:flex-start;margin:14px 0 30px"><button class="btn ghost" id="clearBtn">Clear progress</button></div>
 </div>
 </section>
@@ -448,7 +449,7 @@ function fresh(name,list){let b=bags[name];if(!b||!b.left.length){let l=shuffle(
 const S={skills:store.get('skills',{}),recent:store.get('recent',[]),log:store.get('log',[]),days:store.get('days',{}),
  set:Object.assign({len:10,sound:true,voice:true,fam:{num:true,word:true,world:true}},store.get('settings',{}))};
 document.documentElement.classList.toggle('calm',!!S.set.calm);
-if(!S.set.keep){S.skills={};S.recent=[];S.log=[]}
+if(!S.set.keep){S.skills={};S.recent=[];S.log=[];S.days={}}
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 function autoRegion(){try{const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'';const lg=(navigator.languages||[navigator.language||'']).join(',');return (/Dhaka/.test(tz)||/(^|,)bn/i.test(lg))?'bd':'west'}catch(e){return 'west'}}
 function setRegion(){REGION=S.set.region||autoRegion();SEASONS=REGION==='bd'?SEASONS_BD:SEASONS_W;SITEMS=REGION==='bd'?SITEMS_BD:SITEMS_W;SDESC=REGION==='bd'?SDESC_BD:SDESC_W;delete bags.si;delete bags.sd}
